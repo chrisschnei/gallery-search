@@ -1,121 +1,389 @@
 <?php
-/*
-Plugin Name: FooGallery Search
-Plugin URI: https://example.com/foogallery-search
-Description: Adds search functionality to FooGallery galleries on the frontend.
-Version: 1.3
-Author: Your Name
-Author URI: https://example.com
-*/
+/**
+ * Plugin Name: FooGallery Search
+ * Plugin URI: https://github.com/chrisschnei/foogallery-search
+ * Description: Integrates FooGallery galleries into the WordPress default search. Search for images by name and description.
+ * Version: 2.0.4
+ * Author: Christian Schneider
+ * Author URI: https://www.dampfwolke.de
+ * License: GPL v2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: foogallery-search
+ * Domain Path: /languages
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program; if not, write to the Free Software Foundation, Inc.,
+ * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ */
 
-if (!defined('ABSPATH')) {
-    exit; // Exit if accessed directly
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
+
+define( 'FOOGALLERY_SEARCH_VERSION', '2.0.4' );
+define( 'FOOGALLERY_SEARCH_PATH', plugin_dir_path( __FILE__ ) );
+define( 'FOOGALLERY_SEARCH_URL', plugin_dir_url( __FILE__ ) );
 
 class FooGallery_Search_Plugin {
-    private static $instance = null;
+	private static $instance = null;
 
-    public static function get_instance() {
-        if (self::$instance === null) {
-            self::$instance = new self();
-        }
-        return self::$instance;
-    }
+	public static function get_instance() {
+		if ( self::$instance === null ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
 
-    private function __construct() {
-        add_action('plugins_loaded', array($this, 'init'));
-    }
+	private function __construct() {
+		add_action( 'plugins_loaded', array( $this, 'init' ) );
+		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
+	}
 
-    public function init() {
-        if (class_exists('FooGallery')) {
-            $this->includes();
-            $this->hooks();
-        } else {
-            add_action('admin_notices', array($this, 'missing_foogallery_notice'));
-        }
-    }
+	public function load_textdomain() {
+		load_plugin_textdomain( 'foogallery-search', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+	}
 
-    private function includes() {
-        require_once plugin_dir_path(__FILE__) . 'includes/class-foogallery-search.php';
-    }
+	public function init() {
+		if ( class_exists( 'FooGallery' ) ) {
+			$this->includes();
+			$this->hooks();
+		} else {
+			add_action( 'admin_notices', array( $this, 'missing_foogallery_notice' ) );
+		}
+	}
 
-    private function hooks() {
-        add_action('init', array($this, 'register_search_shortcode'));
-        add_action('wp_enqueue_scripts', array($this, 'enqueue_scripts'));
-        add_filter('foogallery_album_template_data', array($this, 'add_search_to_template_data'));
-        add_filter('pre_get_posts', array($this, 'search_foogallery_galleries'));
-        add_filter('the_title', array($this, 'modify_search_result_title'), 10, 2);
-        add_filter('posts_search', array($this, 'search_foogallery_content'), 10, 2);
-    }
+	private function includes() {
+		require_once FOOGALLERY_SEARCH_PATH . 'includes/class-foogallery-search.php';
+	}
 
-    public function register_search_shortcode() {
-        add_shortcode('foogallery_search', array(FooGallery_Search::get_instance(), 'render_search_form'));
-    }
+	private function hooks() {
+		add_action( 'init', array( $this, 'register_search_shortcode' ) );
+		add_action( 'template_redirect', array( $this, 'handle_gallery_redirect' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+		add_filter( 'pre_get_posts', array( $this, 'search_foogallery_galleries' ) );
+		add_filter( 'posts_where', array( $this, 'search_foogallery_content' ), 10, 2 );
+		add_filter( 'post_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
+		add_filter( 'post_type_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
+	}
 
-    public function enqueue_scripts() {
-        wp_enqueue_script('foogallery-search', plugin_dir_url(__FILE__) . 'assets/js/foogallery-search.js', array('jquery'), '1.3', true);
-    }
+	public function register_search_shortcode() {
+		add_shortcode( 'foogallery_search', array( FooGallery_Search::get_instance(), 'render_search_form' ) );
+	}
 
-    public function add_search_to_template_data($data) {
-        $data['search_query'] = isset($_GET['foogallery_search']) ? sanitize_text_field($_GET['foogallery_search']) : '';
-        return $data;
-    }
+	public function handle_gallery_redirect() {
+		if ( ! empty( $_GET['foogallery'] ) ) {
+			$gallery_slug = sanitize_text_field( wp_unslash( $_GET['foogallery'] ) );
+			$gallery = $this->get_gallery_by_slug( $gallery_slug );
 
-    public function search_foogallery_galleries($query) {
-        if ($query->is_search() && !is_admin()) {
-            $search_query = get_search_query();
-            if (!empty($search_query)) {
-                $query->set('post_type', array('foogallery', 'foogallery_album'));
-                $query->set('post_status', 'publish');
-            }
-        }
-        return $query;
-    }
+			if ( $gallery ) {
+				// Get the page that contains this gallery
+				$page_with_gallery = $this->get_page_with_gallery( $gallery->ID );
+				
+				if ( $page_with_gallery ) {
+					$redirect_url = get_permalink( $page_with_gallery );
+					
+					// Add image index parameter if provided
+					if ( isset( $_GET['image'] ) && is_string( $_GET['image'] ) && ctype_digit( $_GET['image'] ) ) {
+						$image_index = sanitize_text_field( wp_unslash( $_GET['image'] ) );
+						$redirect_url = add_query_arg( 'foogallery-image', $image_index, $redirect_url );
+						$redirect_url = add_query_arg( 'foogallery-id', $gallery->ID, $redirect_url );
+					}
+					
+					wp_redirect( $redirect_url );
+					exit;
+				}
+			}
+		}
+	}
 
-    public function modify_search_result_title($title, $post_id) {
-        if (is_search() && in_array(get_post_type($post_id), array('foogallery', 'foogallery_album'))) {
-            $post = get_post($post_id);
-            $title = sprintf('<a href="%s">%s</a>', get_permalink($post_id), $title);
-        }
-        return $title;
-    }
+	private function get_gallery_by_slug( $slug ) {
+		global $wpdb;
 
-    public function search_foogallery_content($search, $query) {
-    global $wpdb;
+		$gallery = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT ID, post_name FROM {$wpdb->posts}
+				WHERE post_type = 'foogallery'
+				AND post_status = 'publish'
+				AND post_name = %s
+				LIMIT 1",
+				$slug
+			)
+		);
 
-    if ($query->is_search() && !is_admin()) {
-        $search_query = get_search_query();
-        if (!empty($search_query)) {
-            $search = $wpdb->prepare("
-                SELECT p.ID
-                FROM {$wpdb->posts} p
-                INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
-                INNER JOIN {$wpdb->postmeta} img_title ON p.ID = img_title.post_id AND img_title.meta_key LIKE 'foogallery_attachment_%_title'
-                INNER JOIN {$wpdb->postmeta} img_desc ON p.ID = img_desc.post_id AND img_desc.meta_key LIKE 'foogallery_attachment_%_caption'
-                INNER JOIN {$wpdb->postmeta} img_alt ON p.ID = img_alt.post_id AND img_alt.meta_key LIKE 'foogallery_attachment_%_alt'
-                INNER JOIN {$wpdb->postmeta} img_link ON p.ID = img_link.post_id AND img_link.meta_key LIKE 'foogallery_attachment_%_link'
-                INNER JOIN {$wpdb->postmeta} img_class ON p.ID = img_class.post_id AND img_class.meta_key LIKE 'foogallery_attachment_%_class'
-                INNER JOIN {$wpdb->postmeta} img_data ON p.ID = img_data.post_id AND img_data.meta_key LIKE 'foogallery_attachment_%_data'
-                WHERE p.post_type IN ('foogallery', 'foogallery_album')
-                  AND p.post_status = 'publish'
-                  AND (
-                    p.post_title LIKE %s
-                    OR p.post_content LIKE %s
-                    OR pm.meta_value LIKE %s
-                    OR img_title.meta_value LIKE %s
-                    OR img_desc.meta_value LIKE %s
-                    OR img_alt.meta_value LIKE %s
-                    OR img_link.meta_value LIKE %s
-                    OR img_class.meta_value LIKE %s
-                    OR img_data.meta_value LIKE %s
-                  )
-                GROUP BY p.ID
-            ", '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%', '%' . $wpdb->esc_like($search_query) . '%');
-        }
-    }
+		return $gallery;
+	}
 
-    return $search;
+	private function get_page_with_gallery( $gallery_id ) {
+		global $wpdb;
+
+		$pages = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID, p.post_content FROM {$wpdb->posts} p
+				WHERE p.post_type IN ('page', 'post')
+				AND p.post_status = 'publish'
+				AND p.post_content LIKE %s
+				AND p.post_content LIKE %s
+				ORDER BY p.ID ASC",
+				'%' . $wpdb->esc_like( 'foogallery' ) . '%',
+				'%' . $wpdb->esc_like( (string) $gallery_id ) . '%'
+			)
+		);
+
+		foreach ( $pages as $page ) {
+			if ( $this->blocks_contain_gallery( parse_blocks( $page->post_content ), $gallery_id ) ) {
+				return $page;
+			}
+			if ( preg_match_all( '/' . get_shortcode_regex( array( 'foogallery' ) ) . '/s', $page->post_content, $matches, PREG_SET_ORDER ) ) {
+				foreach ( $matches as $match ) {
+					if ( $match[1] === '[' && $match[6] === ']' ) {
+						continue;
+					}
+					$attributes = shortcode_parse_atts( $match[3] );
+					if ( isset( $attributes['id'] ) && (string) $attributes['id'] === (string) $gallery_id ) {
+						return $page;
+					}
+				}
+			}
+		}
+
+		return $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT DISTINCT p.ID FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
+				WHERE p.post_type IN ('page', 'post')
+				AND p.post_status = 'publish'
+				AND pm.meta_key = '_foogallery'
+				AND pm.meta_value = %s
+				ORDER BY p.ID ASC
+				LIMIT 1",
+				$gallery_id
+			)
+		);
+	}
+
+	private function blocks_contain_gallery( $blocks, $gallery_id ) {
+		foreach ( $blocks as $block ) {
+			if ( $block['blockName'] === 'fooplugins/foogallery'
+				&& isset( $block['attrs']['id'] )
+				&& (string) $block['attrs']['id'] === (string) $gallery_id ) {
+				return true;
+			}
+			if ( ! empty( $block['innerBlocks'] ) && $this->blocks_contain_gallery( $block['innerBlocks'], $gallery_id ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public function enqueue_scripts() {
+		wp_enqueue_script( 'foogallery-search', FOOGALLERY_SEARCH_URL . 'assets/js/foogallery-search.js', array( 'jquery' ), FOOGALLERY_SEARCH_VERSION, true );
+		wp_localize_script(
+			'foogallery-search',
+			'FooGallerySearchL10n',
+			array(
+				/* translators: %s: gallery ID. */
+				'galleryNotInitialized' => __( 'FooGallery did not initialize for gallery: %s', 'foogallery-search' ),
+				/* translators: %s: gallery ID. */
+				'galleryNotFound'       => __( 'Gallery not found with ID: %s', 'foogallery-search' ),
+				'noImagesFound'          => __( 'No images found in gallery', 'foogallery-search' ),
+				/* translators: %s: image index. */
+				'imageNotFound'          => __( 'Image not found at index: %s', 'foogallery-search' ),
+			)
+		);
+		wp_enqueue_style( 'foogallery-search', FOOGALLERY_SEARCH_URL . 'assets/css/foogallery-search.css', array(), FOOGALLERY_SEARCH_VERSION );
+	}
+
+	public function modify_gallery_search_link( $permalink, $post ) {
+		if ( is_search() && $post->post_type === 'foogallery' ) {
+			$search_query = get_search_query();
+			if ( ! empty( $search_query ) ) {
+				$page = $this->get_page_with_gallery( $post->ID );
+				if ( $page ) {
+					$permalink = get_permalink( $page->ID );
+					$matching_image_index = $this->get_matching_image_index( $post->ID, $search_query );
+					if ( $matching_image_index !== false ) {
+						$permalink = add_query_arg(
+							array(
+								'foogallery-id'    => $post->ID,
+								'foogallery-image' => $matching_image_index,
+							),
+							$permalink
+						);
+					}
+				}
+			}
+		}
+		return $permalink;
+	}
+
+	private function get_matching_image_index( $gallery_id, $search_query ) {
+		global $wpdb;
+
+		if ( empty( $gallery_id ) || empty( $search_query ) ) {
+			return false;
+		}
+
+		// Get the attachments array for this gallery
+		$attachments_meta = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT meta_value FROM {$wpdb->postmeta}
+				WHERE post_id = %d
+				AND meta_key = 'foogallery_attachments'
+				LIMIT 1",
+				$gallery_id
+			)
+		);
+
+		if ( ! $attachments_meta ) {
+			return false;
+		}
+
+		$attachment_data = maybe_unserialize( $attachments_meta->meta_value );
+		if ( ! is_array( $attachment_data ) ) {
+			return false;
+		}
+
+		// Check each attachment to see if it matches the search
+		$attachment_ids = array_values( $attachment_data );
+		foreach ( $attachment_ids as $index => $attachment_id ) {
+			$attachment = get_post( $attachment_id );
+			if ( ! $attachment ) {
+				continue;
+			}
+
+			// Check if search term matches in attachment data
+			if (
+				stripos( $attachment->post_name, $search_query ) !== false ||
+				stripos( $attachment->post_title, $search_query ) !== false ||
+				stripos( $attachment->post_content, $search_query ) !== false ||
+				stripos( $attachment->post_excerpt, $search_query ) !== false ||
+				stripos( $attachment->guid, $search_query ) !== false
+			) {
+				return $index;
+			}
+		}
+
+		return false;
+	}
+
+	public function search_foogallery_galleries( $query ) {
+		if ( $query->is_search() && ! is_admin() && ! $query->is_feed() ) {
+			$search_query = get_search_query();
+			if ( ! empty( $search_query ) ) {
+				// Include FooGallery post types in search
+				$post_types = $query->get( 'post_type' );
+				if ( empty( $post_types ) || $post_types === 'post' ) {
+					$post_types = array( 'post', 'page', 'foogallery', 'foogallery_album' );
+				} else {
+					if ( is_array( $post_types ) ) {
+						$post_types[] = 'foogallery';
+						$post_types[] = 'foogallery_album';
+					} else {
+						$post_types = array( $post_types, 'foogallery', 'foogallery_album' );
+					}
+				}
+				$post_types = array_unique( $post_types );
+				$query->set( 'post_type', $post_types );
+			}
+		}
+		return $query;
+	}
+
+	public function search_foogallery_content( $where, $query ) {
+		global $wpdb;
+
+		if ( $query->is_search() && ! is_admin() && ! $query->is_feed() ) {
+			$search_query = $query->get( 's' );
+
+			if ( ! empty( $search_query ) ) {
+				$search_term = '%' . $wpdb->esc_like( $search_query ) . '%';
+
+				// Search strategy:
+				// 1. Find galleries by title/content
+				// 2. Find attachment posts matching the search term (in content, title, excerpt, name, guid)
+				// 3. Use serialized meta value matching to find galleries containing those attachments
+				
+				// Get IDs of matching attachments
+				$attachment_ids_query = $wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts} 
+					 WHERE post_type = 'attachment' 
+					 AND post_status = 'inherit'
+					 AND (
+						post_content LIKE %s
+						OR post_title LIKE %s
+						OR post_excerpt LIKE %s
+						OR post_name LIKE %s
+						OR guid LIKE %s
+					 )",
+					$search_term,
+					$search_term,
+					$search_term,
+					$search_term,
+					$search_term
+				);
+				
+				$matching_attachments = $wpdb->get_col( $attachment_ids_query );
+				
+				// Build the search clause
+				$foogallery_conditions = $wpdb->prepare(
+					"{$wpdb->posts}.post_title LIKE %s
+					OR {$wpdb->posts}.post_content LIKE %s",
+					$search_term,
+					$search_term
+				);
+				
+				// Add conditions for each matching attachment ID
+				if ( ! empty( $matching_attachments ) ) {
+					$attachment_or_conditions = array();
+					foreach ( $matching_attachments as $attachment_id ) {
+						$attachment_or_conditions[] = $wpdb->prepare(
+							"pm.meta_value LIKE %s",
+							'%' . $wpdb->esc_like( 's:' . strlen( $attachment_id ) . ':"' . $attachment_id . '"' ) . '%'
+						);
+					}
+					
+					$foogallery_conditions .= " OR EXISTS (
+						SELECT 1 FROM {$wpdb->postmeta} pm
+						WHERE pm.post_id = {$wpdb->posts}.ID
+						AND pm.meta_key = 'foogallery_attachments'
+						AND (" . implode( ' OR ', $attachment_or_conditions ) . ")
+					)";
+				}
+				
+				$foogallery_search = " OR (
+					{$wpdb->posts}.post_type IN ( 'foogallery', 'foogallery_album' )
+					AND {$wpdb->posts}.post_status = 'publish'
+					AND (" . $foogallery_conditions . ")
+				)";
+
+				$where .= $foogallery_search;
+
+				// Store matching galleries and attachments in transient for later retrieval
+				$search_cache_key = 'foogallery_search_' . md5( $search_query );
+				set_transient( $search_cache_key, $matching_attachments, HOUR_IN_SECONDS );
+			}
+		}
+
+		return $where;
+	}
+
+	public function missing_foogallery_notice() {
+		?>
+		<div class="notice notice-error is-dismissible">
+			<p><?php esc_html_e( 'FooGallery Search requires the FooGallery plugin to be installed and activated.', 'foogallery-search' ); ?></p>
+		</div>
+		<?php
+	}
 }
 
-}
-?>
+FooGallery_Search_Plugin::get_instance();

@@ -1,0 +1,81 @@
+<?php
+define( 'ABSPATH', __DIR__ );
+function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
+function plugin_dir_url( $file ) { return 'https://example.test/plugin/'; }
+function add_action( ...$args ) {}
+function add_filter( $hook, $callback, ...$args ) { $GLOBALS['filters'][ $hook ] = $callback; }
+function is_search() { return true; }
+function get_search_query() { return $GLOBALS['search']; }
+function get_permalink( $id ) { return 'https://example.test/page-' . $id . '/'; }
+function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
+function maybe_unserialize( $value ) { return unserialize( $value ); }
+function get_post( $id ) { return $GLOBALS['attachments'][ $id ] ?? null; }
+function parse_blocks( $content ) { return $GLOBALS['blocks'][ $content ] ?? array(); }
+function get_shortcode_regex( $tags ) { return '(\[?)(foogallery)([^\]]*)(\])()(\]?)'; }
+function shortcode_parse_atts( $text ) {
+	preg_match( '/id=["\']?(\d+)/', $text, $match );
+	return isset( $match[1] ) ? array( 'id' => $match[1] ) : array();
+}
+
+class TestDB {
+	public $posts = 'wp_posts';
+	public $postmeta = 'wp_postmeta';
+	public $pages = array();
+	public $fallback = null;
+	public function esc_like( $value ) { return $value; }
+	public function prepare( $query, ...$args ) { return $query; }
+	public function get_results( $query ) { return $this->pages; }
+	public function get_row( $query ) {
+		if ( strpos( $query, "meta_key = 'foogallery_attachments'" ) !== false ) {
+			return (object) array( 'meta_value' => serialize( array( '1991', '1992' ) ) );
+		}
+		return $this->fallback;
+	}
+}
+
+class FooGallery {}
+require dirname( __DIR__ ) . '/foogallery-search.php';
+$wpdb = new TestDB();
+$plugin = FooGallery_Search_Plugin::get_instance();
+$plugin->init();
+if ( ! isset( $GLOBALS['filters']['post_type_link'] ) ) {
+	fwrite( STDERR, "Missing custom post type permalink filter\n" );
+	exit( 1 );
+}
+$gallery = (object) array( 'ID' => 2025, 'post_name' => 'example', 'post_type' => 'foogallery' );
+$GLOBALS['attachments'] = array(
+	1991 => (object) array( 'post_name' => 'first', 'post_title' => 'First', 'post_content' => 'Description', 'post_excerpt' => 'Caption', 'guid' => 'https://example.test/ak_750nL.jpg' ),
+	1992 => (object) array( 'post_name' => 'second', 'post_title' => 'Second', 'post_content' => '', 'post_excerpt' => '', 'guid' => 'https://example.test/second.jpg' ),
+);
+$GLOBALS['blocks'] = array(
+	'wrong' => array( array( 'blockName' => 'fooplugins/foogallery', 'attrs' => array( 'id' => 20250 ), 'innerBlocks' => array() ) ),
+	'nested' => array( array( 'blockName' => 'core/group', 'attrs' => array(), 'innerBlocks' => array(
+		array( 'blockName' => 'fooplugins/foogallery', 'attrs' => array( 'id' => 2025 ), 'innerBlocks' => array() ),
+	) ) ),
+);
+$wpdb->pages = array(
+	(object) array( 'ID' => 5, 'post_content' => 'wrong' ),
+	(object) array( 'ID' => 117, 'post_content' => 'nested' ),
+);
+
+function check_link( $expected, $actual ) {
+	if ( $expected !== $actual ) {
+		fwrite( STDERR, "Expected $expected, got $actual\n" );
+		exit( 1 );
+	}
+}
+
+$GLOBALS['search'] = 'ak_750nL.jpg';
+check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=0', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+$GLOBALS['search'] = 'Second';
+check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=1', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+$GLOBALS['search'] = 'gallery title';
+check_link( 'https://example.test/page-117/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+$wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[foogallery id="2025"]' ) );
+check_link( 'https://example.test/page-42/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+$wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[[foogallery id="2025"]]' ) );
+check_link( 'original', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+$wpdb->fallback = (object) array( 'ID' => 8 );
+check_link( 'https://example.test/page-8/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+check_link( 'original', $plugin->modify_gallery_search_link( 'original', (object) array( 'post_type' => 'post' ) ) );
+echo "Search link tests passed\n";
