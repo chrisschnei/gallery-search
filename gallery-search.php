@@ -80,6 +80,8 @@ class Gallery_Search_Plugin {
 	}
 
 	public function handle_gallery_redirect() {
+		// Public, read-only redirect links; a nonce is not applicable.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		if ( ! empty( $_GET['foogallery'] ) ) {
 			$gallery_slug = sanitize_text_field( wp_unslash( $_GET['foogallery'] ) );
 			$gallery = $this->get_gallery_by_slug( $gallery_slug );
@@ -106,6 +108,7 @@ class Gallery_Search_Plugin {
 				}
 			}
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
 
 	private function get_gallery_by_slug( $slug ) {
