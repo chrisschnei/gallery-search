@@ -8,7 +8,7 @@
  * Author URI: https://www.dampfwolke.de
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: foogallery-search
+ * Text Domain: gallery-search
  * Domain Path: /languages
  *
  * This program is free software; you can redistribute it and/or modify
@@ -30,11 +30,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FOOGALLERY_SEARCH_VERSION', '2.0.4' );
-define( 'FOOGALLERY_SEARCH_PATH', plugin_dir_path( __FILE__ ) );
-define( 'FOOGALLERY_SEARCH_URL', plugin_dir_url( __FILE__ ) );
+define( 'GALLERY_SEARCH_VERSION', '2.0.4' );
+define( 'GALLERY_SEARCH_PATH', plugin_dir_path( __FILE__ ) );
+define( 'GALLERY_SEARCH_URL', plugin_dir_url( __FILE__ ) );
+define( 'FOOGALLERY_SEARCH_VERSION', GALLERY_SEARCH_VERSION );
+define( 'FOOGALLERY_SEARCH_PATH', GALLERY_SEARCH_PATH );
+define( 'FOOGALLERY_SEARCH_URL', GALLERY_SEARCH_URL );
 
-class FooGallery_Search_Plugin {
+class Gallery_Search_Plugin {
 	private static $instance = null;
 
 	public static function get_instance() {
@@ -50,7 +53,7 @@ class FooGallery_Search_Plugin {
 	}
 
 	public function load_textdomain() {
-		load_plugin_textdomain( 'foogallery-search', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+		load_plugin_textdomain( 'gallery-search', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 	}
 
 	public function init() {
@@ -63,7 +66,7 @@ class FooGallery_Search_Plugin {
 	}
 
 	private function includes() {
-		require_once FOOGALLERY_SEARCH_PATH . 'includes/class-foogallery-search.php';
+		require_once GALLERY_SEARCH_PATH . 'includes/class-gallery-search.php';
 	}
 
 	private function hooks() {
@@ -77,7 +80,8 @@ class FooGallery_Search_Plugin {
 	}
 
 	public function register_search_shortcode() {
-		add_shortcode( 'foogallery_search', array( FooGallery_Search::get_instance(), 'render_search_form' ) );
+		add_shortcode( 'gallery_search', array( Gallery_Search::get_instance(), 'render_search_form' ) );
+		add_shortcode( 'foogallery_search', array( Gallery_Search::get_instance(), 'render_search_form' ) );
 	}
 
 	public function handle_gallery_redirect() {
@@ -186,21 +190,19 @@ class FooGallery_Search_Plugin {
 	}
 
 	public function enqueue_scripts() {
-		wp_enqueue_script( 'foogallery-search', FOOGALLERY_SEARCH_URL . 'assets/js/foogallery-search.js', array( 'jquery' ), FOOGALLERY_SEARCH_VERSION, true );
-		wp_localize_script(
-			'foogallery-search',
-			'FooGallerySearchL10n',
-			array(
-				/* translators: %s: gallery ID. */
-				'galleryNotInitialized' => __( 'FooGallery did not initialize for gallery: %s', 'foogallery-search' ),
-				/* translators: %s: gallery ID. */
-				'galleryNotFound'       => __( 'Gallery not found with ID: %s', 'foogallery-search' ),
-				'noImagesFound'          => __( 'No images found in gallery', 'foogallery-search' ),
-				/* translators: %s: image index. */
-				'imageNotFound'          => __( 'Image not found at index: %s', 'foogallery-search' ),
-			)
+		wp_enqueue_script( 'foogallery-search', GALLERY_SEARCH_URL . 'assets/js/gallery-search.js', array( 'jquery' ), GALLERY_SEARCH_VERSION, true );
+		$strings = array(
+			/* translators: %s: gallery ID. */
+			'galleryNotInitialized' => __( 'FooGallery did not initialize for gallery: %s', 'gallery-search' ),
+			/* translators: %s: gallery ID. */
+			'galleryNotFound'       => __( 'Gallery not found with ID: %s', 'gallery-search' ),
+			'noImagesFound'         => __( 'No images found in gallery', 'gallery-search' ),
+			/* translators: %s: image index. */
+			'imageNotFound'         => __( 'Image not found at index: %s', 'gallery-search' ),
 		);
-		wp_enqueue_style( 'foogallery-search', FOOGALLERY_SEARCH_URL . 'assets/css/foogallery-search.css', array(), FOOGALLERY_SEARCH_VERSION );
+		wp_localize_script( 'foogallery-search', 'GallerySearchL10n', $strings );
+		wp_localize_script( 'foogallery-search', 'FooGallerySearchL10n', $strings );
+		wp_enqueue_style( 'foogallery-search', GALLERY_SEARCH_URL . 'assets/css/gallery-search.css', array(), GALLERY_SEARCH_VERSION );
 	}
 
 	public function modify_gallery_search_link( $permalink, $post ) {
@@ -335,7 +337,7 @@ class FooGallery_Search_Plugin {
 				$matching_attachments = $wpdb->get_col( $attachment_ids_query );
 				
 				// Build the search clause
-				$foogallery_conditions = $wpdb->prepare(
+				$gallery_conditions = $wpdb->prepare(
 					"{$wpdb->posts}.post_title LIKE %s
 					OR {$wpdb->posts}.post_content LIKE %s",
 					$search_term,
@@ -352,7 +354,7 @@ class FooGallery_Search_Plugin {
 						);
 					}
 					
-					$foogallery_conditions .= " OR EXISTS (
+					$gallery_conditions .= " OR EXISTS (
 						SELECT 1 FROM {$wpdb->postmeta} pm
 						WHERE pm.post_id = {$wpdb->posts}.ID
 						AND pm.meta_key = 'foogallery_attachments'
@@ -360,13 +362,13 @@ class FooGallery_Search_Plugin {
 					)";
 				}
 				
-				$foogallery_search = " OR (
+				$gallery_search = " OR (
 					{$wpdb->posts}.post_type IN ( 'foogallery', 'foogallery_album' )
 					AND {$wpdb->posts}.post_status = 'publish'
-					AND (" . $foogallery_conditions . ")
+					AND (" . $gallery_conditions . ")
 				)";
 
-				$where .= $foogallery_search;
+				$where .= $gallery_search;
 
 				// Store matching galleries and attachments in transient for later retrieval
 				$search_cache_key = 'foogallery_search_' . md5( $search_query );
@@ -380,10 +382,11 @@ class FooGallery_Search_Plugin {
 	public function missing_foogallery_notice() {
 		?>
 		<div class="notice notice-error is-dismissible">
-			<p><?php esc_html_e( 'Gallery Search requires the FooGallery plugin to be installed and activated.', 'foogallery-search' ); ?></p>
+			<p><?php esc_html_e( 'Gallery Search requires the FooGallery plugin to be installed and activated.', 'gallery-search' ); ?></p>
 		</div>
 		<?php
 	}
 }
 
-FooGallery_Search_Plugin::get_instance();
+class_alias( 'Gallery_Search_Plugin', 'FooGallery_Search_Plugin' );
+Gallery_Search_Plugin::get_instance();

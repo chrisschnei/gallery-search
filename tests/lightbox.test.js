@@ -2,7 +2,7 @@ const assert = require( 'node:assert/strict' );
 const fs = require( 'node:fs' );
 const vm = require( 'node:vm' );
 
-const script = fs.readFileSync( __dirname + '/../assets/js/foogallery-search.js', 'utf8' );
+const script = fs.readFileSync( __dirname + '/../assets/js/gallery-search.js', 'utf8' );
 
 function run( query, readyAfter = 0, translations = {} ) {
 	let clicks = [];
@@ -17,7 +17,7 @@ function run( query, readyAfter = 0, translations = {} ) {
 		URLSearchParams,
 		window: {
 			location: { search: query },
-			FooGallerySearchL10n: Object.assign( {
+			GallerySearchL10n: Object.assign( {
 				galleryNotInitialized: 'FooGallery did not initialize for gallery: %s',
 				galleryNotFound: 'Gallery not found with ID: %s',
 				noImagesFound: 'No images found in gallery',
@@ -35,6 +35,7 @@ function run( query, readyAfter = 0, translations = {} ) {
 		console: { warn: ( message, value ) => warnings.push( message.replace( '%s', value ) ) }
 	};
 	vm.runInNewContext( script, context );
+	assert.equal( context.window.FooGallerySearch, context.window.GallerySearch );
 	while ( interval && ticks < 51 ) {
 		ticks++;
 		interval();

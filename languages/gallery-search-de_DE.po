@@ -10,39 +10,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: foogallery-search.php
+#: gallery-search.php
 msgid "Integrates FooGallery galleries into the WordPress default search. Search for images by name and description."
 msgstr "Integriert FooGallery-Galerien in die Standardsuche von WordPress. Suchen Sie nach Bildern anhand von Namen und Beschreibung."
 
-#: includes/class-foogallery-search.php
+#: includes/class-gallery-search.php
 msgid "Search galleries..."
 msgstr "Galerien durchsuchen..."
 
-#: includes/class-foogallery-search.php
+#: includes/class-gallery-search.php
 msgid "Search"
 msgstr "Suchen"
 
-#: foogallery-search.php
+#: gallery-search.php
 msgid "Gallery Search requires the FooGallery plugin to be installed and activated."
 msgstr "Gallery Search benötigt das installierte und aktivierte Plugin FooGallery."
 
-#: foogallery-search.php
+#: gallery-search.php
 #. translators: %s: gallery ID.
 #, php-format
 msgid "FooGallery did not initialize for gallery: %s"
 msgstr "FooGallery wurde für die Galerie nicht initialisiert: %s"
 
-#: foogallery-search.php
+#: gallery-search.php
 #. translators: %s: gallery ID.
 #, php-format
 msgid "Gallery not found with ID: %s"
 msgstr "Galerie mit dieser ID nicht gefunden: %s"
 
-#: foogallery-search.php
+#: gallery-search.php
 msgid "No images found in gallery"
 msgstr "Keine Bilder in der Galerie gefunden"
 
-#: foogallery-search.php
+#: gallery-search.php
 #. translators: %s: image index.
 #, php-format
 msgid "Image not found at index: %s"

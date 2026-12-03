@@ -1,7 +1,7 @@
 /**
  * Gallery Search JavaScript
  *
- * @package FooGallery_Search
+ * @package Gallery_Search
  */
 
 ( function() {
@@ -9,16 +9,16 @@
 
 	// Initialize on document ready
 	if ( document.readyState === 'loading' ) {
-		document.addEventListener( 'DOMContentLoaded', initFooGallerySearch );
+		document.addEventListener( 'DOMContentLoaded', initGallerySearch );
 	} else {
-		initFooGallerySearch();
+		initGallerySearch();
 	}
 
 	/**
 	 * Initialize FooGallery search functionality
 	 */
-	function initFooGallerySearch() {
-		const searchForms = document.querySelectorAll( '.foogallery-search-form' );
+	function initGallerySearch() {
+		const searchForms = document.querySelectorAll( '.gallery-search-form, .foogallery-search-form' );
 
 		searchForms.forEach( function( form ) {
 			attachFormHandlers( form );
@@ -52,7 +52,7 @@
 				openGalleryImage( galleryId, imageIndex );
 			} else if ( attempts >= maxAttempts ) {
 				clearInterval( checkInterval );
-				console.warn( window.FooGallerySearchL10n.galleryNotInitialized, galleryId );
+				console.warn( window.GallerySearchL10n.galleryNotInitialized, galleryId );
 			}
 		}, 100 );
 	}
@@ -67,7 +67,7 @@
 		const gallery = document.getElementById( 'foogallery-gallery-' + galleryId );
 
 		if ( ! gallery ) {
-			console.warn( window.FooGallerySearchL10n.galleryNotFound, galleryId );
+			console.warn( window.GallerySearchL10n.galleryNotFound, galleryId );
 			return;
 		}
 
@@ -75,7 +75,7 @@
 		const images = gallery.querySelectorAll( '.fg-item a.foogallery-thumb' );
 
 		if ( images.length === 0 ) {
-			console.warn( window.FooGallerySearchL10n.noImagesFound );
+			console.warn( window.GallerySearchL10n.noImagesFound );
 			return;
 		}
 
@@ -83,7 +83,7 @@
 		const imageElement = images[ Number( imageIndex ) ];
 
 		if ( ! imageElement ) {
-			console.warn( window.FooGallerySearchL10n.imageNotFound, imageIndex );
+			console.warn( window.GallerySearchL10n.imageNotFound, imageIndex );
 			return;
 		}
 
@@ -96,8 +96,7 @@
 	 * @param {HTMLElement} form The search form element
 	 */
 	function attachFormHandlers( form ) {
-		const input = form.querySelector( '.foogallery-search-input' );
-		const button = form.querySelector( '.foogallery-search-button' );
+		const input = form.querySelector( '.gallery-search-input, .foogallery-search-input' );
 
 		if ( ! input ) {
 			return;
@@ -136,9 +135,10 @@
 	}
 
 	// Expose to window for custom implementations
-	window.FooGallerySearch = {
-		init: initFooGallerySearch,
+	window.GallerySearch = {
+		init: initGallerySearch,
 		attachFormHandlers: attachFormHandlers,
 		openGalleryImage: openGalleryImage
 	};
+	window.FooGallerySearch = window.GallerySearch;
 } )();

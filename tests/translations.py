@@ -17,7 +17,7 @@ expected = {
 }
 
 for locale in ("de_DE", "de_DE_formal", "de_AT", "de_CH", "de_CH_informal"):
-    with (languages / f"foogallery-search-{locale}.mo").open("rb") as file:
+    with (languages / f"gallery-search-{locale}.mo").open("rb") as file:
         catalog = gettext.GNUTranslations(file)
     for source, translation in expected.items():
         assert catalog.gettext(source) == translation, (locale, source)

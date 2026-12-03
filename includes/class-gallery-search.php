@@ -2,14 +2,14 @@
 /**
  * Gallery Search Class
  *
- * @package FooGallery_Search
+ * @package Gallery_Search
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FooGallery_Search {
+class Gallery_Search {
 	private static $instance = null;
 
 	public static function get_instance() {
@@ -32,17 +32,17 @@ class FooGallery_Search {
 		ob_start();
 		$search_query = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		?>
-		<form class="foogallery-search-form" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
-			<div class="foogallery-search-wrapper">
+		<form class="gallery-search-form foogallery-search-form" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+			<div class="gallery-search-wrapper foogallery-search-wrapper">
 				<input 
 					type="text" 
 					name="s" 
-					class="foogallery-search-input" 
-					placeholder="<?php esc_attr_e( 'Search galleries...', 'foogallery-search' ); ?>"
+					class="gallery-search-input foogallery-search-input" 
+					placeholder="<?php esc_attr_e( 'Search galleries...', 'gallery-search' ); ?>"
 					value="<?php echo esc_attr( $search_query ); ?>"
 				/>
-				<button type="submit" class="foogallery-search-button">
-					<?php esc_html_e( 'Search', 'foogallery-search' ); ?>
+				<button type="submit" class="gallery-search-button foogallery-search-button">
+					<?php esc_html_e( 'Search', 'gallery-search' ); ?>
 				</button>
 			</div>
 		</form>
@@ -56,7 +56,7 @@ class FooGallery_Search {
 	 * @param string $search_term The search term.
 	 * @return array Array of gallery IDs with matching images.
 	 */
-	public function get_foogallery_search_results( $search_term ) {
+	public function get_gallery_search_results( $search_term ) {
 		global $wpdb;
 
 		if ( empty( $search_term ) ) {
@@ -86,6 +86,10 @@ class FooGallery_Search {
 		);
 
 		return is_array( $results ) ? $results : array();
+	}
+
+	public function get_foogallery_search_results( $search_term ) {
+		return $this->get_gallery_search_results( $search_term );
 	}
 
 	/**
@@ -167,4 +171,6 @@ class FooGallery_Search {
 		return is_array( $attachment_data ) ? array_keys( $attachment_data ) : array();
 	}
 }
+
+class_alias( 'Gallery_Search', 'FooGallery_Search' );
 

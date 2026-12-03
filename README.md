@@ -57,7 +57,7 @@ The plugin extends WordPress search to find:
 ### Method 2: Manual Installation via FTP
 
 1. Extract the plugin ZIP file
-2. Upload the `foogallery-search` directory to `/wp-content/plugins/` via FTP
+2. Upload the `gallery-search` directory to `/wp-content/plugins/` via FTP
 3. Log in to your WordPress admin panel
 4. Navigate to **Plugins**
 5. Find "Gallery Search" and click **Activate**
@@ -65,9 +65,19 @@ The plugin extends WordPress search to find:
 ### Method 3: Command Line (WP-CLI)
 
 ```bash
-wp plugin install /path/to/foogallery-search.zip
-wp plugin activate foogallery-search
+wp plugin install /path/to/gallery-search.zip
+wp plugin activate gallery-search
 ```
+
+### Upgrading from an earlier release
+
+The main plugin file has been renamed. WordPress identifies active plugins by
+their file path, so deactivate the previous version, replace it with this
+version, and activate Gallery Search again. Remove the old plugin files rather
+than leaving both versions installed. Existing search shortcodes, gallery
+links, CSS classes, script handles, and PHP class names remain supported.
+The translation text domain is now `gallery-search`; update any custom
+translation overrides accordingly.
 
 ## Usage
 
@@ -103,17 +113,18 @@ The following searches will return results from FooGallery:
 Include the search form shortcode in your templates or pages:
 
 ```
-[foogallery_search]
+[gallery_search]
 ```
 
-This displays a dedicated search form for galleries.
+This displays a dedicated search form for galleries. The legacy
+`[foogallery_search]` shortcode remains supported.
 
 ### Languages
 
 The plugin uses the WordPress site or user language. English is the default;
 German translations are included for Germany, Austria, Switzerland, and
 the formal German locale.
-The German `.mo` files are compiled from `languages/foogallery-search-de_DE.po`.
+The German `.mo` files are compiled from `languages/gallery-search-de_DE.po`.
 
 ## How the Plugin Works
 
@@ -203,12 +214,12 @@ do_action( 'foogallery_search_after_query', $results );
 ### Get Gallery Search Results Programmatically
 
 ```php
-$foogallery_search = FooGallery_Search::get_instance();
-$results = $foogallery_search->get_foogallery_search_results( 'search term' );
+$gallery_search = Gallery_Search::get_instance();
+$results = $gallery_search->get_gallery_search_results( 'search term' );
 
 foreach ( $results as $gallery ) {
     echo 'Gallery: ' . $gallery->post_title;
-    $matching_images = $foogallery_search->get_matching_images( 
+    $matching_images = $gallery_search->get_matching_images(
         $gallery->ID, 
         'search term' 
     );
@@ -230,13 +241,13 @@ This plugin follows:
 ### File Structure
 
 ```
-foogallery-search/
-├── foogallery-search.php          # Main plugin file
+gallery-search/
+├── gallery-search.php             # Main plugin file
 ├── includes/
-│   └── class-foogallery-search.php # Main search class
+│   └── class-gallery-search.php   # Main search class
 ├── assets/
 │   └── js/
-│       └── foogallery-search.js    # JavaScript (if needed)
+│       └── gallery-search.js      # JavaScript
 ├── LICENSE                         # GPL v2 License
 ├── README.md                       # This file
 └── languages/                      # Translation files

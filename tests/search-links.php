@@ -43,9 +43,9 @@ class TestDB {
 }
 
 class FooGallery {}
-require dirname( __DIR__ ) . '/foogallery-search.php';
+require dirname( __DIR__ ) . '/gallery-search.php';
 $wpdb = new TestDB();
-$plugin = FooGallery_Search_Plugin::get_instance();
+$plugin = Gallery_Search_Plugin::get_instance();
 $plugin->init();
 if ( ! isset( $GLOBALS['filters']['post_type_link'] ) ) {
 	fwrite( STDERR, "Missing custom post type permalink filter\n" );
