@@ -46,6 +46,8 @@ class Gallery_Search {
 	 */
 	public function render_search_form( $atts ) {
 		ob_start();
+		// Read-only public search request; a nonce is not applicable.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$search_query = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		?>
 		<form class="gallery-search-form foogallery-search-form" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
