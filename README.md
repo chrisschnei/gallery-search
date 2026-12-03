@@ -1,6 +1,7 @@
 # Gallery Search Plugin
 
 **Version:** 2.0.4
+**Tested up to:** WordPress 7.1.5
 **Author:** Christian Schneider  
 **License:** GNU GPL v2 or later
 
