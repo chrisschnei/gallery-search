@@ -1,5 +1,10 @@
 <?php
-define( 'ABSPATH', __DIR__ );
+if ( 'cli' === PHP_SAPI && ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', __DIR__ );
+}
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function plugin_dir_url( $file ) { return 'https://example.test/plugin/'; }
 function plugin_basename( $file ) { return 'foogallery-search/' . basename( $file ); }
@@ -10,10 +15,12 @@ function wp_cache_add_non_persistent_groups( $groups ) {}
 function wp_enqueue_script( $handle, $src, ...$args ) { $GLOBALS['script'] = array( $handle, $src ); }
 function wp_enqueue_style( $handle, $src, ...$args ) { $GLOBALS['style'] = array( $handle, $src ); }
 function wp_localize_script( $handle, $name, $strings ) { $GLOBALS['script_strings'][ $name ] = array( $handle, $strings ); }
-function __( $text, $domain ) { return $GLOBALS['translations'][ $text ] ?? $text; }
-function esc_attr_e( $text, $domain ) { echo htmlspecialchars( __( $text, $domain ), ENT_QUOTES, 'UTF-8' ); }
-function esc_html_e( $text, $domain ) { echo htmlspecialchars( __( $text, $domain ), ENT_QUOTES, 'UTF-8' ); }
+function test_translation( $text ) { return $GLOBALS['translations'][ $text ] ?? $text; }
+function __( $text, $domain ) { return test_translation( $text ); }
+function esc_attr_e( $text, $domain ) { echo esc_attr( test_translation( $text ) ); }
+function esc_html_e( $text, $domain ) { echo esc_html( test_translation( $text ) ); }
 function esc_attr( $text ) { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
+function esc_html( $text ) { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_url( $url ) { return $url; }
 function home_url( $path ) { return 'https://example.test' . $path; }
 
@@ -22,6 +29,8 @@ require dirname( __DIR__ ) . '/includes/class-gallery-search.php';
 
 function expect( $condition, $message ) {
 	if ( ! $condition ) {
+		// CLI test failures must be written to stderr without a WordPress filesystem.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 		fwrite( STDERR, $message . "\n" );
 		exit( 1 );
 	}
@@ -46,6 +55,10 @@ $GLOBALS['translations'] = array(
 );
 $form = Gallery_Search::get_instance()->render_search_form( array() );
 expect( strpos( $form, 'Galerien durchsuchen...' ) !== false && preg_match( '/<button\b[^>]*>\s*Suchen\s*<\/button>/', $form ), 'German form strings missing.' );
+$GLOBALS['translations']['Search galleries...'] = '<"Test">';
+$GLOBALS['translations']['Search'] = '<"Test">';
+$form = Gallery_Search::get_instance()->render_search_form( array() );
+expect( substr_count( $form, '&lt;&quot;Test&quot;&gt;' ) === 2, 'Translated form strings must be escaped.' );
 $plugin = Gallery_Search_Plugin::get_instance();
 $plugin->register_search_shortcode();
 expect( $GLOBALS['shortcodes']['gallery_search'] === $GLOBALS['shortcodes']['foogallery_search'], 'Both search shortcodes must work.' );

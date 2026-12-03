@@ -1,5 +1,10 @@
 <?php
-define( 'ABSPATH', __DIR__ );
+if ( 'cli' === PHP_SAPI && ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', __DIR__ );
+}
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function plugin_dir_url( $file ) { return 'https://example.test/plugin/'; }
 function add_action( $hook, $callback ) { $GLOBALS['actions'][ $hook ][] = $callback; }
@@ -33,7 +38,11 @@ function add_query_arg( $args, $url, $base_url = null ) {
 	return $url . '?' . http_build_query( $args );
 }
 function wp_unslash( $value ) { return stripslashes( $value ); }
+// This standalone mock strips tags without loading WordPress.
+// phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
 function sanitize_text_field( $value ) { return trim( strip_tags( $value ) ); }
+// The exception carries the unmodified URL for assertions; it is not output.
+// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 function wp_safe_redirect( $url ) { throw new RuntimeException( $url ); }
 function maybe_unserialize( $value ) { return unserialize( $value ); }
 function get_post( $id ) { return $GLOBALS['attachments'][ $id ] ?? null; }
@@ -68,14 +77,19 @@ class TestDB {
 }
 
 class FooGallery {}
+function fail_test( $message ) {
+	// CLI test failures must be written to stderr without a WordPress filesystem.
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+	fwrite( STDERR, $message . "\n" );
+	exit( 1 );
+}
 $GLOBALS['cache_version'] = 0;
 require dirname( __DIR__ ) . '/gallery-search.php';
 $wpdb = new TestDB();
 $plugin = Gallery_Search_Plugin::get_instance();
 $plugin->init();
 if ( ! isset( $GLOBALS['filters']['post_type_link'] ) ) {
-	fwrite( STDERR, "Missing custom post type permalink filter\n" );
-	exit( 1 );
+	fail_test( 'Missing custom post type permalink filter' );
 }
 $gallery = (object) array( 'ID' => 2025, 'post_name' => 'example', 'post_type' => 'foogallery' );
 $GLOBALS['attachments'] = array(
@@ -102,23 +116,20 @@ if ( $results !== $wpdb->pages || substr_count( $wpdb->prepared_query, 'LIKE %s'
 	'foogallery_attachment_%_alt',
 	'%50\\%\\_off%',
 ) ) {
-	fwrite( STDERR, "Image metadata LIKE patterns were not prepared correctly\n" );
-	exit( 1 );
+	fail_test( 'Image metadata LIKE patterns were not prepared correctly' );
 }
 
 if ( $GLOBALS['non_persistent_groups'] !== array( 'gallery-search-query' )
 	|| Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' ) !== $results
 	|| $wpdb->result_calls !== 1 ) {
-	fwrite( STDERR, "Image search did not use the request cache\n" );
-	exit( 1 );
+	fail_test( 'Image search did not use the request cache' );
 }
 
 $wpdb->pages = array();
 if ( Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
 	|| Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
 	|| $wpdb->result_calls !== 2 ) {
-	fwrite( STDERR, "Empty gallery search results were not cached\n" );
-	exit( 1 );
+	fail_test( 'Empty gallery search results were not cached' );
 }
 do_action( 'updated_post_meta' );
 Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' );
@@ -129,23 +140,20 @@ Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
 wp_cache_set( 'last_changed', wp_generate_uuid4(), 'posts' );
 Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
 if ( $wpdb->result_calls !== 6 ) {
-	fwrite( STDERR, "Search cache was not invalidated after post or metadata changes\n" );
-	exit( 1 );
+	fail_test( 'Search cache was not invalidated after post or metadata changes' );
 }
 
 $wpdb->pages = null;
 Gallery_Search::get_instance()->get_matching_images( 2026, '50%_off' );
 Gallery_Search::get_instance()->get_matching_images( 2026, '50%_off' );
 if ( $wpdb->result_calls !== 8 ) {
-	fwrite( STDERR, "Different galleries or failed queries were cached incorrectly\n" );
-	exit( 1 );
+	fail_test( 'Different galleries or failed queries were cached incorrectly' );
 }
 
 $GLOBALS['post_meta'][2025]['_foogallery_attachments'] = array( 9 => 'first', 10 => 'second' );
 if ( Gallery_Search::get_instance()->get_gallery_attachments( 2025 ) !== array( 9, 10 )
 	|| Gallery_Search::get_instance()->get_gallery_attachments( 999 ) !== array() ) {
-	fwrite( STDERR, "Gallery attachment metadata was not read correctly\n" );
-	exit( 1 );
+	fail_test( 'Gallery attachment metadata was not read correctly' );
 }
 
 $wpdb->pages = array(
@@ -155,8 +163,7 @@ $wpdb->pages = array(
 
 function check_link( $expected, $actual ) {
 	if ( $expected !== $actual ) {
-		fwrite( STDERR, "Expected $expected, got $actual\n" );
-		exit( 1 );
+		fail_test( "Expected $expected, got $actual" );
 	}
 }
 
@@ -196,8 +203,7 @@ foreach ( array(
 	}
 	try {
 		$plugin->handle_gallery_redirect();
-		fwrite( STDERR, "Expected a safe redirect\n" );
-		exit( 1 );
+		fail_test( 'Expected a safe redirect' );
 	} catch ( RuntimeException $redirect ) {
 		check_link( $case[1], $redirect->getMessage() );
 	}
