@@ -115,13 +115,17 @@ class Gallery_Search {
 				FROM {$wpdb->postmeta} pm
 				WHERE pm.post_id = %d
 				AND (
-					pm.meta_key LIKE 'foogallery_attachment_%_caption'
-					OR pm.meta_key LIKE 'foogallery_attachment_%_title'
-					OR pm.meta_key LIKE 'foogallery_attachment_%_description'
-					OR pm.meta_key LIKE 'foogallery_attachment_%_alt'
+					pm.meta_key LIKE %s
+					OR pm.meta_key LIKE %s
+					OR pm.meta_key LIKE %s
+					OR pm.meta_key LIKE %s
 				)
 				AND pm.meta_value LIKE %s",
 				$gallery_id,
+				'foogallery_attachment_%_caption',
+				'foogallery_attachment_%_title',
+				'foogallery_attachment_%_description',
+				'foogallery_attachment_%_alt',
 				$search_like
 			)
 		);

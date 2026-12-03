@@ -31,8 +31,14 @@ class TestDB {
 	public $postmeta = 'wp_postmeta';
 	public $pages = array();
 	public $fallback = null;
-	public function esc_like( $value ) { return $value; }
-	public function prepare( $query, ...$args ) { return $query; }
+	public $prepared_query;
+	public $prepared_args;
+	public function esc_like( $value ) { return addcslashes( $value, '_%\\' ); }
+	public function prepare( $query, ...$args ) {
+		$this->prepared_query = $query;
+		$this->prepared_args = $args;
+		return $query;
+	}
 	public function get_results( $query ) { return $this->pages; }
 	public function get_row( $query ) {
 		if ( strpos( $query, "meta_key = 'foogallery_attachments'" ) !== false ) {
@@ -66,6 +72,19 @@ $wpdb->pages = array(
 	(object) array( 'ID' => 5, 'post_content' => 'wrong' ),
 	(object) array( 'ID' => 117, 'post_content' => 'nested' ),
 );
+
+$results = Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+if ( $results !== $wpdb->pages || substr_count( $wpdb->prepared_query, 'LIKE %s' ) !== 5 || $wpdb->prepared_args !== array(
+	2025,
+	'foogallery_attachment_%_caption',
+	'foogallery_attachment_%_title',
+	'foogallery_attachment_%_description',
+	'foogallery_attachment_%_alt',
+	'%50\\%\\_off%',
+) ) {
+	fwrite( STDERR, "Image metadata LIKE patterns were not prepared correctly\n" );
+	exit( 1 );
+}
 
 function check_link( $expected, $actual ) {
 	if ( $expected !== $actual ) {
