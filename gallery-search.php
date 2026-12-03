@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Gallery Search
- * Plugin URI: https://github.com/chrisschnei/gallery-search
+ * Plugin URI:
  * Description: Integrates FooGallery galleries into the WordPress default search. Search for images by name and description.
  * Version: 2.0.4
  * Author: Christian Schneider
