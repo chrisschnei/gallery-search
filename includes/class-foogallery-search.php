@@ -1,6 +1,6 @@
 <?php
 /**
- * FooGallery Search Class
+ * Gallery Search Class
  *
  * @package FooGallery_Search
  */

@@ -1,5 +1,5 @@
 /**
- * FooGallery Search JavaScript
+ * Gallery Search JavaScript
  *
  * @package FooGallery_Search
  */

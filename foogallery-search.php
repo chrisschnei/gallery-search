@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: FooGallery Search
+ * Plugin Name: Gallery Search
  * Plugin URI: https://github.com/chrisschnei/foogallery-search
  * Description: Integrates FooGallery galleries into the WordPress default search. Search for images by name and description.
  * Version: 2.0.4
@@ -380,7 +380,7 @@ class FooGallery_Search_Plugin {
 	public function missing_foogallery_notice() {
 		?>
 		<div class="notice notice-error is-dismissible">
-			<p><?php esc_html_e( 'FooGallery Search requires the FooGallery plugin to be installed and activated.', 'foogallery-search' ); ?></p>
+			<p><?php esc_html_e( 'Gallery Search requires the FooGallery plugin to be installed and activated.', 'foogallery-search' ); ?></p>
 		</div>
 		<?php
 	}

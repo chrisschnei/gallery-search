@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: FooGallery Search 2.0.4\n"
+"Project-Id-Version: Gallery Search 2.0.4\n"
 "PO-Revision-Date: 2026-12-03 10:32+0100\n"
-"Last-Translator: FooGallery Search contributors\n"
+"Last-Translator: Gallery Search contributors\n"
 "Language-Team: German\n"
 "Language: de_DE\n"
 "MIME-Version: 1.0\n"
@@ -23,8 +23,8 @@ msgid "Search"
 msgstr "Suchen"
 
 #: foogallery-search.php
-msgid "FooGallery Search requires the FooGallery plugin to be installed and activated."
-msgstr "FooGallery Search benötigt das installierte und aktivierte Plugin FooGallery."
+msgid "Gallery Search requires the FooGallery plugin to be installed and activated."
+msgstr "Gallery Search benötigt das installierte und aktivierte Plugin FooGallery."
 
 #: foogallery-search.php
 #. translators: %s: gallery ID.

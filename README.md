@@ -1,12 +1,12 @@
-# FooGallery Search Plugin
+# Gallery Search Plugin
 
-**Version:** 2.0.1  
+**Version:** 2.0.4
 **Author:** Christian Schneider  
 **License:** GNU GPL v2 or later
 
 ## Description
 
-FooGallery Search is a WordPress plugin that integrates FooGallery galleries into the WordPress default search mechanism. When users search your site using the standard WordPress search, results will now include FooGallery galleries and images matching the search term.
+Gallery Search is a WordPress plugin that integrates FooGallery galleries into the WordPress default search mechanism. When users search your site using the standard WordPress search, results will now include FooGallery galleries and images matching the search term.
 
 ### Features
 
@@ -60,7 +60,7 @@ The plugin extends WordPress search to find:
 2. Upload the `foogallery-search` directory to `/wp-content/plugins/` via FTP
 3. Log in to your WordPress admin panel
 4. Navigate to **Plugins**
-5. Find "FooGallery Search" and click **Activate**
+5. Find "Gallery Search" and click **Activate**
 
 ### Method 3: Command Line (WP-CLI)
 
@@ -200,7 +200,7 @@ do_action( 'foogallery_search_after_query', $results );
 
 ## Code Examples
 
-### Get FooGallery Search Results Programmatically
+### Get Gallery Search Results Programmatically
 
 ```php
 $foogallery_search = FooGallery_Search::get_instance();

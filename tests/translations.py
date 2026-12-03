@@ -5,8 +5,8 @@ languages = Path(__file__).resolve().parent.parent / "languages"
 expected = {
     "Search": "Suchen",
     "Search galleries...": "Galerien durchsuchen...",
-    "FooGallery Search requires the FooGallery plugin to be installed and activated.":
-        "FooGallery Search benötigt das installierte und aktivierte Plugin FooGallery.",
+    "Gallery Search requires the FooGallery plugin to be installed and activated.":
+        "Gallery Search benötigt das installierte und aktivierte Plugin FooGallery.",
     "FooGallery did not initialize for gallery: %s":
         "FooGallery wurde für die Galerie nicht initialisiert: %s",
     "Gallery not found with ID: %s": "Galerie mit dieser ID nicht gefunden: %s",
