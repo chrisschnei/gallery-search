@@ -90,6 +90,8 @@ class Gallery_Search {
 			return $results;
 		}
 
+		// Searching post and meta values with LIKE has no WordPress API equivalent; the result is cached.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DISTINCT p.ID, p.post_title, p.post_name
@@ -142,6 +144,8 @@ class Gallery_Search {
 			return $results;
 		}
 
+		// Matching meta keys and values with LIKE has no WordPress API equivalent; the result is cached.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT pm.meta_key, pm.meta_value
