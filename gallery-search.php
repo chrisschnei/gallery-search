@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: Gallery Search
- * Plugin URI: https://github.com/chrisschnei/foogallery-search
+ * Plugin URI: https://github.com/chrisschnei/gallery-search
  * Description: Integrates FooGallery galleries into the WordPress default search. Search for images by name and description.
  * Version: 2.0.4
  * Author: Christian Schneider
- * Author URI: https://www.dampfwolke.de
+ * Author URI: 
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: gallery-search
