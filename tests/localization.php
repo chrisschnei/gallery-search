@@ -7,7 +7,6 @@ function add_action( $hook, $callback, $priority = 10 ) { $GLOBALS['actions'][ $
 function add_filter( ...$args ) {}
 function add_shortcode( $name, $callback ) { $GLOBALS['shortcodes'][ $name ] = $callback; }
 function wp_cache_add_non_persistent_groups( $groups ) {}
-function load_plugin_textdomain( $domain, $deprecated, $path ) { $GLOBALS['domain'] = array( $domain, $path ); }
 function wp_enqueue_script( $handle, $src, ...$args ) { $GLOBALS['script'] = array( $handle, $src ); }
 function wp_enqueue_style( $handle, $src, ...$args ) { $GLOBALS['style'] = array( $handle, $src ); }
 function wp_localize_script( $handle, $name, $strings ) { $GLOBALS['script_strings'][ $name ] = array( $handle, $strings ); }
@@ -28,9 +27,7 @@ function expect( $condition, $message ) {
 	}
 }
 
-expect( isset( $GLOBALS['actions']['init'][0] ), 'Text domain must load on init.' );
-call_user_func( $GLOBALS['actions']['init'][0] );
-expect( $GLOBALS['domain'] === array( 'gallery-search', 'foogallery-search/languages' ), 'Incorrect text domain path.' );
+expect( ! isset( $GLOBALS['actions']['init'][0] ), 'Text domain must not be loaded manually.' );
 expect( Gallery_Search::get_instance() === FooGallery_Search::get_instance(), 'Legacy search class must remain available.' );
 expect( Gallery_Search_Plugin::get_instance() === FooGallery_Search_Plugin::get_instance(), 'Legacy plugin class must remain available.' );
 expect( GALLERY_SEARCH_URL === FOOGALLERY_SEARCH_URL, 'Legacy URL constant must remain available.' );

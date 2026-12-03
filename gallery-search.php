@@ -49,11 +49,6 @@ class Gallery_Search_Plugin {
 
 	private function __construct() {
 		add_action( 'plugins_loaded', array( $this, 'init' ) );
-		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
-	}
-
-	public function load_textdomain() {
-		load_plugin_textdomain( 'gallery-search', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 	}
 
 	public function init() {
