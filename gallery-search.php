@@ -316,25 +316,25 @@ class Gallery_Search_Plugin {
 				// 3. Use serialized meta value matching to find galleries containing those attachments
 				
 				// Get IDs of matching attachments
-				$attachment_ids_query = $wpdb->prepare(
-					"SELECT ID FROM {$wpdb->posts} 
-					 WHERE post_type = 'attachment' 
-					 AND post_status = 'inherit'
-					 AND (
-						post_content LIKE %s
-						OR post_title LIKE %s
-						OR post_excerpt LIKE %s
-						OR post_name LIKE %s
-						OR guid LIKE %s
-					 )",
-					$search_term,
-					$search_term,
-					$search_term,
-					$search_term,
-					$search_term
+				$matching_attachments = $wpdb->get_col(
+					$wpdb->prepare(
+						"SELECT ID FROM {$wpdb->posts}
+						 WHERE post_type = 'attachment'
+						 AND post_status = 'inherit'
+						 AND (
+							post_content LIKE %s
+							OR post_title LIKE %s
+							OR post_excerpt LIKE %s
+							OR post_name LIKE %s
+							OR guid LIKE %s
+						 )",
+						$search_term,
+						$search_term,
+						$search_term,
+						$search_term,
+						$search_term
+					)
 				);
-				
-				$matching_attachments = $wpdb->get_col( $attachment_ids_query );
 				
 				// Build the search clause
 				$gallery_conditions = $wpdb->prepare(
