@@ -6,7 +6,7 @@
  * Version: 2.0.4
  * Author: Christian Schneider
  * Author URI: https://www.dampfwolke.de
- * License: GPL v2 or later
+ * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: gallery-search
  * Domain Path: /languages
