@@ -114,34 +114,62 @@ class Gallery_Search_Plugin {
 	private function get_gallery_by_slug( $slug ) {
 		global $wpdb;
 
-		$gallery = $wpdb->get_row(
-			$wpdb->prepare(
-				"SELECT ID, post_name FROM {$wpdb->posts}
-				WHERE post_type = 'foogallery'
-				AND post_status = 'publish'
-				AND post_name = %s
-				LIMIT 1",
-				$slug
-			)
+		return $this->cached_query(
+			'gallery-slug',
+			$slug,
+			static function () use ( $wpdb, $slug ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+				return $wpdb->get_row(
+					$wpdb->prepare(
+						"SELECT ID, post_name FROM {$wpdb->posts}
+						WHERE post_type = 'foogallery'
+						AND post_status = 'publish'
+						AND post_name = %s
+						LIMIT 1",
+						$slug
+					)
+				);
+			}
 		);
+	}
 
-		return $gallery;
+	private function cached_query( $type, $args, $callback ) {
+		$key    = $type . ':' . md5( serialize( array(
+			$args,
+			wp_cache_get_last_changed( 'posts' ),
+			wp_cache_get_last_changed( 'gallery-search-query' ),
+		) ) );
+		$cached = wp_cache_get( $key, 'gallery-search-query' );
+		if ( is_array( $cached ) && array_key_exists( 'value', $cached ) ) {
+			return $cached['value'];
+		}
+
+		$value = $callback();
+		wp_cache_set( $key, array( 'value' => $value ), 'gallery-search-query' );
+		return $value;
 	}
 
 	private function get_page_with_gallery( $gallery_id ) {
 		global $wpdb;
 
-		$pages = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT p.ID, p.post_content FROM {$wpdb->posts} p
-				WHERE p.post_type IN ('page', 'post')
-				AND p.post_status = 'publish'
-				AND p.post_content LIKE %s
-				AND p.post_content LIKE %s
-				ORDER BY p.ID ASC",
-				'%' . $wpdb->esc_like( 'foogallery' ) . '%',
-				'%' . $wpdb->esc_like( (string) $gallery_id ) . '%'
-			)
+		$pages = $this->cached_query(
+			'gallery-pages',
+			$gallery_id,
+			static function () use ( $wpdb, $gallery_id ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+				return $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT p.ID, p.post_content FROM {$wpdb->posts} p
+						WHERE p.post_type IN ('page', 'post')
+						AND p.post_status = 'publish'
+						AND p.post_content LIKE %s
+						AND p.post_content LIKE %s
+						ORDER BY p.ID ASC",
+						'%' . $wpdb->esc_like( 'foogallery' ) . '%',
+						'%' . $wpdb->esc_like( (string) $gallery_id ) . '%'
+					)
+				);
+			}
 		);
 
 		foreach ( $pages as $page ) {
@@ -161,18 +189,25 @@ class Gallery_Search_Plugin {
 			}
 		}
 
-		return $wpdb->get_row(
-			$wpdb->prepare(
-				"SELECT DISTINCT p.ID FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
-				WHERE p.post_type IN ('page', 'post')
-				AND p.post_status = 'publish'
-				AND pm.meta_key = '_foogallery'
-				AND pm.meta_value = %s
-				ORDER BY p.ID ASC
-				LIMIT 1",
-				$gallery_id
-			)
+		return $this->cached_query(
+			'gallery-page-meta',
+			$gallery_id,
+			static function () use ( $wpdb, $gallery_id ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+				return $wpdb->get_row(
+					$wpdb->prepare(
+						"SELECT DISTINCT p.ID FROM {$wpdb->posts} p
+						INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
+						WHERE p.post_type IN ('page', 'post')
+						AND p.post_status = 'publish'
+						AND pm.meta_key = '_foogallery'
+						AND pm.meta_value = %s
+						ORDER BY p.ID ASC
+						LIMIT 1",
+						$gallery_id
+					)
+				);
+			}
 		);
 	}
 
@@ -230,28 +265,11 @@ class Gallery_Search_Plugin {
 	}
 
 	private function get_matching_image_index( $gallery_id, $search_query ) {
-		global $wpdb;
-
 		if ( empty( $gallery_id ) || empty( $search_query ) ) {
 			return false;
 		}
 
-		// Get the attachments array for this gallery
-		$attachments_meta = $wpdb->get_row(
-			$wpdb->prepare(
-				"SELECT meta_value FROM {$wpdb->postmeta}
-				WHERE post_id = %d
-				AND meta_key = 'foogallery_attachments'
-				LIMIT 1",
-				$gallery_id
-			)
-		);
-
-		if ( ! $attachments_meta ) {
-			return false;
-		}
-
-		$attachment_data = maybe_unserialize( $attachments_meta->meta_value );
+		$attachment_data = get_post_meta( $gallery_id, 'foogallery_attachments', true );
 		if ( ! is_array( $attachment_data ) ) {
 			return false;
 		}
@@ -317,26 +335,33 @@ class Gallery_Search_Plugin {
 				// 3. Use serialized meta value matching to find galleries containing those attachments
 				
 				// Get IDs of matching attachments
-				$matching_attachments = $wpdb->get_col(
-					$wpdb->prepare(
-						"SELECT ID FROM {$wpdb->posts}
-						 WHERE post_type = 'attachment'
-						 AND post_status = 'inherit'
-						 AND (
-							post_content LIKE %s
-							OR post_title LIKE %s
-							OR post_excerpt LIKE %s
-							OR post_name LIKE %s
-							OR guid LIKE %s
-						 )",
-						$search_term,
-						$search_term,
-						$search_term,
-						$search_term,
-						$search_term
-					)
+				$matching_attachments = $this->cached_query(
+					'matching-attachments',
+					$search_term,
+					static function () use ( $wpdb, $search_term ) {
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+						return $wpdb->get_col(
+							$wpdb->prepare(
+								"SELECT ID FROM {$wpdb->posts}
+								 WHERE post_type = 'attachment'
+								 AND post_status = 'inherit'
+								 AND (
+									post_content LIKE %s
+									OR post_title LIKE %s
+									OR post_excerpt LIKE %s
+									OR post_name LIKE %s
+									OR guid LIKE %s
+								 )",
+								$search_term,
+								$search_term,
+								$search_term,
+								$search_term,
+								$search_term
+							)
+						);
+					}
 				);
-				
+
 				// Build the search clause
 				$gallery_conditions = $wpdb->prepare(
 					"{$wpdb->posts}.post_title LIKE %s

@@ -63,9 +63,6 @@ class TestDB {
 		return $this->pages;
 	}
 	public function get_row( $query ) {
-		if ( strpos( $query, "meta_key = 'foogallery_attachments'" ) !== false ) {
-			return (object) array( 'meta_value' => serialize( array( '1991', '1992' ) ) );
-		}
 		return $this->fallback;
 	}
 }
@@ -163,20 +160,25 @@ function check_link( $expected, $actual ) {
 	}
 }
 
+$GLOBALS['post_meta'][2025]['foogallery_attachments'] = array( '1991', '1992' );
 $GLOBALS['search'] = 'ak_750nL.jpg';
 check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=0', $plugin->modify_gallery_search_link( 'original', $gallery ) );
 $GLOBALS['search'] = 'Second';
 check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=1', $plugin->modify_gallery_search_link( 'original', $gallery ) );
 $GLOBALS['search'] = 'gallery title';
 check_link( 'https://example.test/page-117/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+do_action( 'updated_post_meta' );
 $wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[foogallery id="2025"]' ) );
 check_link( 'https://example.test/page-42/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+do_action( 'updated_post_meta' );
 $wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[[foogallery id="2025"]]' ) );
 check_link( 'original', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+do_action( 'updated_post_meta' );
 $wpdb->fallback = (object) array( 'ID' => 8 );
 check_link( 'https://example.test/page-8/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
 check_link( 'original', $plugin->modify_gallery_search_link( 'original', (object) array( 'post_type' => 'post' ) ) );
 
+do_action( 'updated_post_meta' );
 $wpdb->fallback = $gallery;
 $wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[foogallery id="2025"]' ) );
 foreach ( array(
