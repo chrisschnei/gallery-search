@@ -20,6 +20,22 @@ class Gallery_Search {
 	}
 
 	private function __construct() {
+		wp_cache_add_non_persistent_groups( array( 'gallery-search-query' ) );
+		add_action( 'added_post_meta', array( $this, 'invalidate_metadata_cache' ) );
+		add_action( 'updated_post_meta', array( $this, 'invalidate_metadata_cache' ) );
+		add_action( 'deleted_post_meta', array( $this, 'invalidate_metadata_cache' ) );
+	}
+
+	public function invalidate_metadata_cache() {
+		wp_cache_set( 'last_changed', wp_generate_uuid4(), 'gallery-search-query' );
+	}
+
+	private function get_search_cache_key( $type, $args ) {
+		return $type . ':' . md5( serialize( array(
+			$args,
+			wp_cache_get_last_changed( 'posts' ),
+			wp_cache_get_last_changed( 'gallery-search-query' ),
+		) ) );
 	}
 
 	/**
@@ -66,6 +82,12 @@ class Gallery_Search {
 		$search_term = sanitize_text_field( $search_term );
 		$search_like = '%' . $wpdb->esc_like( $search_term ) . '%';
 
+		$cache_key = $this->get_search_cache_key( 'galleries', array( $search_term ) );
+		$results = wp_cache_get( $cache_key, 'gallery-search-query' );
+		if ( false !== $results ) {
+			return $results;
+		}
+
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DISTINCT p.ID, p.post_title, p.post_name
@@ -85,6 +107,9 @@ class Gallery_Search {
 			)
 		);
 
+		if ( is_array( $results ) ) {
+			wp_cache_set( $cache_key, $results, 'gallery-search-query' );
+		}
 		return is_array( $results ) ? $results : array();
 	}
 
@@ -109,6 +134,12 @@ class Gallery_Search {
 		$search_term = sanitize_text_field( $search_term );
 		$search_like = '%' . $wpdb->esc_like( $search_term ) . '%';
 
+		$cache_key = $this->get_search_cache_key( 'images', array( (int) $gallery_id, $search_term ) );
+		$results = wp_cache_get( $cache_key, 'gallery-search-query' );
+		if ( false !== $results ) {
+			return $results;
+		}
+
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT pm.meta_key, pm.meta_value
@@ -130,6 +161,9 @@ class Gallery_Search {
 			)
 		);
 
+		if ( is_array( $results ) ) {
+			wp_cache_set( $cache_key, $results, 'gallery-search-query' );
+		}
 		return is_array( $results ) ? $results : array();
 	}
 
@@ -153,24 +187,7 @@ class Gallery_Search {
 	 * @return array Array of attachment IDs.
 	 */
 	public function get_gallery_attachments( $gallery_id ) {
-		global $wpdb;
-
-		$attachments = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT meta_value FROM {$wpdb->postmeta}
-				WHERE post_id = %d
-				AND meta_key = '_foogallery_attachments'
-				LIMIT 1",
-				$gallery_id
-			)
-		);
-
-		if ( empty( $attachments ) ) {
-			return array();
-		}
-
-		$meta_value = $attachments[0]->meta_value;
-		$attachment_data = maybe_unserialize( $meta_value );
+		$attachment_data = get_post_meta( $gallery_id, '_foogallery_attachments', true );
 
 		return is_array( $attachment_data ) ? array_keys( $attachment_data ) : array();
 	}

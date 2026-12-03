@@ -1,6 +1,6 @@
 === Gallery Search ===
 Requires at least: 5.0
-Tested up to: 7.1.5
+Tested up to: 7.1
 Requires PHP: 7.2
 Stable tag: 2.0.4
 License: GPL-2.0-or-later

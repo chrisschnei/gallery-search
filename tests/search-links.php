@@ -2,8 +2,26 @@
 define( 'ABSPATH', __DIR__ );
 function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function plugin_dir_url( $file ) { return 'https://example.test/plugin/'; }
-function add_action( ...$args ) {}
+function add_action( $hook, $callback ) { $GLOBALS['actions'][ $hook ][] = $callback; }
 function add_filter( $hook, $callback, ...$args ) { $GLOBALS['filters'][ $hook ] = $callback; }
+function do_action( $hook ) {
+	foreach ( $GLOBALS['actions'][ $hook ] ?? array() as $callback ) {
+		call_user_func( $callback );
+	}
+}
+function wp_cache_add_non_persistent_groups( $groups ) { $GLOBALS['non_persistent_groups'] = $groups; }
+function wp_cache_get( $key, $group ) { return $GLOBALS['cache'][ $group ][ $key ] ?? false; }
+function wp_cache_set( $key, $value, $group ) { $GLOBALS['cache'][ $group ][ $key ] = $value; }
+function wp_generate_uuid4() { return 'version-' . ++$GLOBALS['cache_version']; }
+function wp_cache_get_last_changed( $group ) {
+	$version = wp_cache_get( 'last_changed', $group );
+	if ( false === $version ) {
+		$version = wp_generate_uuid4();
+		wp_cache_set( 'last_changed', $version, $group );
+	}
+	return $version;
+}
+function get_post_meta( $id, $key, $single ) { return $GLOBALS['post_meta'][ $id ][ $key ] ?? ''; }
 function is_search() { return true; }
 function get_search_query() { return $GLOBALS['search']; }
 function get_permalink( $id ) { return 'https://example.test/page-' . ( is_object( $id ) ? $id->ID : $id ) . '/'; }
@@ -33,13 +51,17 @@ class TestDB {
 	public $fallback = null;
 	public $prepared_query;
 	public $prepared_args;
+	public $result_calls = 0;
 	public function esc_like( $value ) { return addcslashes( $value, '_%\\' ); }
 	public function prepare( $query, ...$args ) {
 		$this->prepared_query = $query;
 		$this->prepared_args = $args;
 		return $query;
 	}
-	public function get_results( $query ) { return $this->pages; }
+	public function get_results( $query ) {
+		++$this->result_calls;
+		return $this->pages;
+	}
 	public function get_row( $query ) {
 		if ( strpos( $query, "meta_key = 'foogallery_attachments'" ) !== false ) {
 			return (object) array( 'meta_value' => serialize( array( '1991', '1992' ) ) );
@@ -49,6 +71,7 @@ class TestDB {
 }
 
 class FooGallery {}
+$GLOBALS['cache_version'] = 0;
 require dirname( __DIR__ ) . '/gallery-search.php';
 $wpdb = new TestDB();
 $plugin = Gallery_Search_Plugin::get_instance();
@@ -85,6 +108,53 @@ if ( $results !== $wpdb->pages || substr_count( $wpdb->prepared_query, 'LIKE %s'
 	fwrite( STDERR, "Image metadata LIKE patterns were not prepared correctly\n" );
 	exit( 1 );
 }
+
+if ( $GLOBALS['non_persistent_groups'] !== array( 'gallery-search-query' )
+	|| Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' ) !== $results
+	|| $wpdb->result_calls !== 1 ) {
+	fwrite( STDERR, "Image search did not use the request cache\n" );
+	exit( 1 );
+}
+
+$wpdb->pages = array();
+if ( Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
+	|| Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
+	|| $wpdb->result_calls !== 2 ) {
+	fwrite( STDERR, "Empty gallery search results were not cached\n" );
+	exit( 1 );
+}
+do_action( 'updated_post_meta' );
+Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' );
+do_action( 'added_post_meta' );
+Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+do_action( 'deleted_post_meta' );
+Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+wp_cache_set( 'last_changed', wp_generate_uuid4(), 'posts' );
+Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+if ( $wpdb->result_calls !== 6 ) {
+	fwrite( STDERR, "Search cache was not invalidated after post or metadata changes\n" );
+	exit( 1 );
+}
+
+$wpdb->pages = null;
+Gallery_Search::get_instance()->get_matching_images( 2026, '50%_off' );
+Gallery_Search::get_instance()->get_matching_images( 2026, '50%_off' );
+if ( $wpdb->result_calls !== 8 ) {
+	fwrite( STDERR, "Different galleries or failed queries were cached incorrectly\n" );
+	exit( 1 );
+}
+
+$GLOBALS['post_meta'][2025]['_foogallery_attachments'] = array( 9 => 'first', 10 => 'second' );
+if ( Gallery_Search::get_instance()->get_gallery_attachments( 2025 ) !== array( 9, 10 )
+	|| Gallery_Search::get_instance()->get_gallery_attachments( 999 ) !== array() ) {
+	fwrite( STDERR, "Gallery attachment metadata was not read correctly\n" );
+	exit( 1 );
+}
+
+$wpdb->pages = array(
+	(object) array( 'ID' => 5, 'post_content' => 'wrong' ),
+	(object) array( 'ID' => 117, 'post_content' => 'nested' ),
+);
 
 function check_link( $expected, $actual ) {
 	if ( $expected !== $actual ) {

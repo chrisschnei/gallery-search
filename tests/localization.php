@@ -6,6 +6,7 @@ function plugin_basename( $file ) { return 'foogallery-search/' . basename( $fil
 function add_action( $hook, $callback, $priority = 10 ) { $GLOBALS['actions'][ $hook ][ $priority ] = $callback; }
 function add_filter( ...$args ) {}
 function add_shortcode( $name, $callback ) { $GLOBALS['shortcodes'][ $name ] = $callback; }
+function wp_cache_add_non_persistent_groups( $groups ) {}
 function load_plugin_textdomain( $domain, $deprecated, $path ) { $GLOBALS['domain'] = array( $domain, $path ); }
 function wp_enqueue_script( $handle, $src, ...$args ) { $GLOBALS['script'] = array( $handle, $src ); }
 function wp_enqueue_style( $handle, $src, ...$args ) { $GLOBALS['style'] = array( $handle, $src ); }
