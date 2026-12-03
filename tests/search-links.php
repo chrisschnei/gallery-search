@@ -6,8 +6,17 @@ function add_action( ...$args ) {}
 function add_filter( $hook, $callback, ...$args ) { $GLOBALS['filters'][ $hook ] = $callback; }
 function is_search() { return true; }
 function get_search_query() { return $GLOBALS['search']; }
-function get_permalink( $id ) { return 'https://example.test/page-' . $id . '/'; }
-function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
+function get_permalink( $id ) { return 'https://example.test/page-' . ( is_object( $id ) ? $id->ID : $id ) . '/'; }
+function add_query_arg( $args, $url, $base_url = null ) {
+	if ( $base_url !== null ) {
+		$base_url .= strpos( $base_url, '?' ) === false ? '?' : '&';
+		return $base_url . http_build_query( array( $args => $url ) );
+	}
+	return $url . '?' . http_build_query( $args );
+}
+function wp_unslash( $value ) { return $value; }
+function sanitize_text_field( $value ) { return $value; }
+function wp_safe_redirect( $url ) { throw new RuntimeException( $url ); }
 function maybe_unserialize( $value ) { return unserialize( $value ); }
 function get_post( $id ) { return $GLOBALS['attachments'][ $id ] ?? null; }
 function parse_blocks( $content ) { return $GLOBALS['blocks'][ $content ] ?? array(); }
@@ -78,4 +87,15 @@ check_link( 'original', $plugin->modify_gallery_search_link( 'original', $galler
 $wpdb->fallback = (object) array( 'ID' => 8 );
 check_link( 'https://example.test/page-8/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
 check_link( 'original', $plugin->modify_gallery_search_link( 'original', (object) array( 'post_type' => 'post' ) ) );
+
+$wpdb->fallback = $gallery;
+$wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[foogallery id="2025"]' ) );
+$_GET = array( 'foogallery' => 'example', 'image' => '1' );
+try {
+	$plugin->handle_gallery_redirect();
+	fwrite( STDERR, "Expected a safe redirect\n" );
+	exit( 1 );
+} catch ( RuntimeException $redirect ) {
+	check_link( 'https://example.test/page-42/?foogallery-image=1&foogallery-id=2025', $redirect->getMessage() );
+}
 echo "Search link tests passed\n";

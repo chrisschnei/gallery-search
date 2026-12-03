@@ -99,7 +99,7 @@ class FooGallery_Search_Plugin {
 						$redirect_url = add_query_arg( 'foogallery-id', $gallery->ID, $redirect_url );
 					}
 					
-					wp_redirect( $redirect_url );
+					wp_safe_redirect( $redirect_url );
 					exit;
 				}
 			}
