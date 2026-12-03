@@ -97,10 +97,13 @@ class Gallery_Search_Plugin {
 					$redirect_url = get_permalink( $page_with_gallery );
 					
 					// Add image index parameter if provided
-					if ( isset( $_GET['image'] ) && is_string( $_GET['image'] ) && ctype_digit( $_GET['image'] ) ) {
+					if ( isset( $_GET['image'] ) && is_string( $_GET['image'] ) ) {
 						$image_index = sanitize_text_field( wp_unslash( $_GET['image'] ) );
-						$redirect_url = add_query_arg( 'foogallery-image', $image_index, $redirect_url );
-						$redirect_url = add_query_arg( 'foogallery-id', $gallery->ID, $redirect_url );
+						// Reject values changed by sanitization rather than accepting a modified index.
+						if ( $_GET['image'] === $image_index && ctype_digit( $image_index ) ) {
+							$redirect_url = add_query_arg( 'foogallery-image', $image_index, $redirect_url );
+							$redirect_url = add_query_arg( 'foogallery-id', $gallery->ID, $redirect_url );
+						}
 					}
 					
 					wp_safe_redirect( $redirect_url );

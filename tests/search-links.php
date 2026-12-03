@@ -32,8 +32,8 @@ function add_query_arg( $args, $url, $base_url = null ) {
 	}
 	return $url . '?' . http_build_query( $args );
 }
-function wp_unslash( $value ) { return $value; }
-function sanitize_text_field( $value ) { return $value; }
+function wp_unslash( $value ) { return stripslashes( $value ); }
+function sanitize_text_field( $value ) { return trim( strip_tags( $value ) ); }
 function wp_safe_redirect( $url ) { throw new RuntimeException( $url ); }
 function maybe_unserialize( $value ) { return unserialize( $value ); }
 function get_post( $id ) { return $GLOBALS['attachments'][ $id ] ?? null; }
@@ -179,12 +179,25 @@ check_link( 'original', $plugin->modify_gallery_search_link( 'original', (object
 
 $wpdb->fallback = $gallery;
 $wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[foogallery id="2025"]' ) );
-$_GET = array( 'foogallery' => 'example', 'image' => '1' );
-try {
-	$plugin->handle_gallery_redirect();
-	fwrite( STDERR, "Expected a safe redirect\n" );
-	exit( 1 );
-} catch ( RuntimeException $redirect ) {
-	check_link( 'https://example.test/page-42/?foogallery-image=1&foogallery-id=2025', $redirect->getMessage() );
+foreach ( array(
+	array( '1', 'https://example.test/page-42/?foogallery-image=1&foogallery-id=2025' ),
+	array( '0', 'https://example.test/page-42/?foogallery-image=0&foogallery-id=2025' ),
+	array( ' 1 ', 'https://example.test/page-42/' ),
+	array( '<b>1</b>', 'https://example.test/page-42/' ),
+	array( '\\1', 'https://example.test/page-42/' ),
+	array( array( '1' ), 'https://example.test/page-42/' ),
+	array( null, 'https://example.test/page-42/' ),
+) as $case ) {
+	$_GET = array( 'foogallery' => 'example' );
+	if ( null !== $case[0] ) {
+		$_GET['image'] = $case[0];
+	}
+	try {
+		$plugin->handle_gallery_redirect();
+		fwrite( STDERR, "Expected a safe redirect\n" );
+		exit( 1 );
+	} catch ( RuntimeException $redirect ) {
+		check_link( $case[1], $redirect->getMessage() );
+	}
 }
 echo "Search link tests passed\n";
