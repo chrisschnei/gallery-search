@@ -118,7 +118,7 @@ class Gallery_Search_Plugin {
 			'gallery-slug',
 			$slug,
 			static function () use ( $wpdb, $slug ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Result is cached by cached_query().
 				return $wpdb->get_row(
 					$wpdb->prepare(
 						"SELECT ID, post_name FROM {$wpdb->posts}
@@ -156,7 +156,7 @@ class Gallery_Search_Plugin {
 			'gallery-pages',
 			$gallery_id,
 			static function () use ( $wpdb, $gallery_id ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Result is cached by cached_query().
 				return $wpdb->get_results(
 					$wpdb->prepare(
 						"SELECT p.ID, p.post_content FROM {$wpdb->posts} p
@@ -193,7 +193,7 @@ class Gallery_Search_Plugin {
 			'gallery-page-meta',
 			$gallery_id,
 			static function () use ( $wpdb, $gallery_id ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Result is cached by cached_query().
 				return $wpdb->get_row(
 					$wpdb->prepare(
 						"SELECT DISTINCT p.ID FROM {$wpdb->posts} p
@@ -339,7 +339,7 @@ class Gallery_Search_Plugin {
 					'matching-attachments',
 					$search_term,
 					static function () use ( $wpdb, $search_term ) {
-						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Result is cached by cached_query().
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Result is cached by cached_query().
 						return $wpdb->get_col(
 							$wpdb->prepare(
 								"SELECT ID FROM {$wpdb->posts}
