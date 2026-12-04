@@ -267,6 +267,11 @@ class Gallery_Search_Plugin {
 	}
 
 	private function get_matching_image_index( $gallery_id, $search_query ) {
+		$match = $this->get_matching_image( $gallery_id, $search_query );
+		return $match ? $match['index'] : false;
+	}
+
+	private function get_matching_image( $gallery_id, $search_query ) {
 		if ( empty( $gallery_id ) || empty( $search_query ) ) {
 			return false;
 		}
@@ -292,7 +297,10 @@ class Gallery_Search_Plugin {
 				stripos( $attachment->post_excerpt, $search_query ) !== false ||
 				stripos( $attachment->guid, $search_query ) !== false
 			) {
-				return $index;
+				return array(
+					'index'      => $index,
+					'attachment' => $attachment,
+				);
 			}
 		}
 
@@ -430,6 +438,24 @@ class Gallery_Search_Plugin {
 				}
 				if ( ! $filled( $post->post_title ) ) {
 					$post->post_title = $page->post_title;
+				}
+				$match = 'foogallery' === $post->post_type ? $this->get_matching_image( $post->ID, $query->get( 's' ) ) : false;
+				if ( $match ) {
+					$attachment = $match['attachment'];
+					$caption    = '';
+					foreach ( array( $attachment->post_excerpt, $attachment->post_content ) as $text ) {
+						if ( $filled( $text ) && false !== stripos( $text, $query->get( 's' ) ) ) {
+							$caption = $text;
+							break;
+						}
+					}
+					if ( '' === $caption ) {
+						$caption = $filled( $attachment->post_excerpt ) ? $attachment->post_excerpt : $attachment->post_content;
+					}
+					if ( $filled( $caption ) ) {
+						$post->post_excerpt = $caption;
+						$post->post_content = $caption;
+					}
 				}
 				if ( ! $filled( $post->post_excerpt ) && ! $filled( $post->post_content ) ) {
 					$post->post_excerpt = $page->post_excerpt;
