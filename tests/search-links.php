@@ -28,6 +28,7 @@ function wp_cache_get_last_changed( $group ) {
 }
 function get_post_meta( $id, $key, $single ) { return $GLOBALS['post_meta'][ $id ][ $key ] ?? ''; }
 function is_search() { return true; }
+function is_admin() { return false; }
 function get_search_query() { return $GLOBALS['search']; }
 function get_permalink( $id ) { return 'https://example.test/page-' . ( is_object( $id ) ? $id->ID : $id ) . '/'; }
 function add_query_arg( $args, $url, $base_url = null ) {
@@ -41,6 +42,11 @@ function wp_unslash( $value ) { return stripslashes( $value ); }
 // This standalone mock strips tags without loading WordPress.
 // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags
 function sanitize_text_field( $value ) { return trim( strip_tags( $value ) ); }
+function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
+if ( ! function_exists( 'mb_strlen' ) ) {
+	function mb_strlen( $value ) { return strlen( $value ); }
+	function mb_substr( $value, $start, $length = null ) { return substr( $value, $start, $length ); }
+}
 // The exception carries the unmodified URL for assertions; it is not output.
 // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 function wp_safe_redirect( $url ) { throw new RuntimeException( $url ); }
@@ -74,6 +80,13 @@ class TestDB {
 	public function get_row( $query ) {
 		return $this->fallback;
 	}
+}
+
+class TestQuery {
+	public function is_search() { return true; }
+	public function is_main_query() { return true; }
+	public function is_feed() { return false; }
+	public function get( $key ) { return 'Needle'; }
 }
 
 class FooGallery {}
@@ -184,6 +197,32 @@ do_action( 'updated_post_meta' );
 $wpdb->fallback = (object) array( 'ID' => 8 );
 check_link( 'https://example.test/page-8/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
 check_link( 'original', $plugin->modify_gallery_search_link( 'original', (object) array( 'post_type' => 'post' ) ) );
+
+do_action( 'updated_post_meta' );
+$GLOBALS['post_meta'][2025]['foogallery_attachments'] = array( '1991' );
+$GLOBALS['post_meta'][1991]['_foogallery_caption_desc'] = '';
+$GLOBALS['post_meta'][1991]['_foogallery_caption_title'] = '';
+$GLOBALS['attachments'][1991]->ID = 1991;
+$GLOBALS['attachments'][1991]->post_content = '';
+$GLOBALS['attachments'][1991]->post_excerpt = 'Needle ' . str_repeat( 'x', 150 );
+$GLOBALS['attachments'][117] = (object) array(
+	'ID'           => 117,
+	'post_title'   => 'Gallery page',
+	'post_excerpt' => '',
+	'post_content' => '',
+);
+$wpdb->pages = array( (object) array( 'ID' => 117, 'post_content' => 'nested' ) );
+$caption_post = (object) array(
+	'ID'           => 2025,
+	'post_type'    => 'foogallery',
+	'post_title'   => '',
+	'post_excerpt' => '',
+	'post_content' => '',
+);
+$caption_results = $plugin->filter_empty_search_results( array( $caption_post ), new TestQuery() );
+if ( count( $caption_results ) !== 1 || mb_strlen( $caption_results[0]->post_excerpt ) !== 100 || substr( $caption_results[0]->post_excerpt, -3 ) !== '...' ) {
+	fail_test( 'Search result captions must be limited to 100 characters including the ellipsis' );
+}
 
 do_action( 'updated_post_meta' );
 $wpdb->fallback = $gallery;

@@ -460,8 +460,8 @@ class Gallery_Search_Plugin {
 						}
 					}
 					$caption = trim( wp_strip_all_tags( (string) $caption ) );
-					if ( mb_strlen( $caption ) > 50 ) {
-						$caption = rtrim( mb_substr( $caption, 0, 100 ) ) . '...';
+					if ( mb_strlen( $caption ) > 100 ) {
+						$caption = rtrim( mb_substr( $caption, 0, 97 ) ) . '...';
 					}
 					$title = get_post_meta( $attachment->ID, '_foogallery_caption_title', true );
 					if ( ! $filled( $title ) ) {
