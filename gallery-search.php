@@ -443,14 +443,32 @@ class Gallery_Search_Plugin {
 				if ( $match ) {
 					$attachment = $match['attachment'];
 					$caption    = '';
-					foreach ( array( $attachment->post_excerpt, $attachment->post_content ) as $text ) {
+					$desc = get_post_meta( $attachment->ID, '_foogallery_caption_desc', true );
+					$texts = array( $desc, $attachment->post_content, $attachment->post_excerpt );
+					foreach ( $texts as $text ) {
 						if ( $filled( $text ) && false !== stripos( $text, $query->get( 's' ) ) ) {
 							$caption = $text;
 							break;
 						}
 					}
 					if ( '' === $caption ) {
-						$caption = $filled( $attachment->post_excerpt ) ? $attachment->post_excerpt : $attachment->post_content;
+						foreach ( $texts as $text ) {
+							if ( $filled( $text ) ) {
+								$caption = $text;
+								break;
+							}
+						}
+					}
+					$caption = trim( wp_strip_all_tags( (string) $caption ) );
+					if ( mb_strlen( $caption ) > 50 ) {
+						$caption = rtrim( mb_substr( $caption, 0, 100 ) ) . '...';
+					}
+					$title = get_post_meta( $attachment->ID, '_foogallery_caption_title', true );
+					if ( ! $filled( $title ) ) {
+						$title = $attachment->post_title;
+					}
+					if ( $filled( $title ) ) {
+						$post->post_title = $title;
 					}
 					if ( $filled( $caption ) ) {
 						$post->post_excerpt = $caption;
