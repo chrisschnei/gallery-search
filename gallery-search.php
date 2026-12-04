@@ -71,6 +71,7 @@ class Gallery_Search_Plugin {
 		add_filter( 'pre_get_posts', array( $this, 'search_foogallery_galleries' ) );
 		add_filter( 'posts_where', array( $this, 'search_foogallery_content' ), 10, 2 );
 		add_filter( 'the_posts', array( $this, 'filter_empty_search_results' ), 10, 2 );
+		add_filter( 'post_class', array( $this, 'remove_gallery_search_classes' ) );
 		add_filter( 'post_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
 		add_filter( 'post_type_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
 	}
@@ -442,6 +443,16 @@ class Gallery_Search_Plugin {
 		}
 
 		return $results;
+	}
+
+	/**
+	 * Drop the gallery post type classes from search result entries.
+	 */
+	public function remove_gallery_search_classes( $classes ) {
+		if ( is_search() && ! is_admin() ) {
+			$classes = array_values( array_diff( $classes, array( 'foogallery', 'type-foogallery' ) ) );
+		}
+		return $classes;
 	}
 
 	public function missing_foogallery_notice() {
