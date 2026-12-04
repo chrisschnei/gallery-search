@@ -70,6 +70,7 @@ class Gallery_Search_Plugin {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
 		add_filter( 'pre_get_posts', array( $this, 'search_foogallery_galleries' ) );
 		add_filter( 'posts_where', array( $this, 'search_foogallery_content' ), 10, 2 );
+		add_filter( 'the_posts', array( $this, 'filter_empty_search_results' ), 10, 2 );
 		add_filter( 'post_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
 		add_filter( 'post_type_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
 	}
@@ -403,6 +404,44 @@ class Gallery_Search_Plugin {
 		}
 
 		return $where;
+	}
+
+	/**
+	 * Remove search results that would render an empty entry: galleries without
+	 * a page to link to, and posts lacking a title or content.
+	 */
+	public function filter_empty_search_results( $posts, $query ) {
+		if ( ! $query->is_search() || ! $query->is_main_query() || is_admin() || $query->is_feed() ) {
+			return $posts;
+		}
+
+		$filled = static function ( $value ) {
+			return '' !== trim( wp_strip_all_tags( (string) $value ) );
+		};
+
+		$results = array();
+		foreach ( $posts as $post ) {
+			if ( in_array( $post->post_type, array( 'foogallery', 'foogallery_album' ), true ) ) {
+				$page = 'foogallery' === $post->post_type ? $this->get_page_with_gallery( $post->ID ) : null;
+				$page = $page ? get_post( $page->ID ) : null;
+				if ( ! $page ) {
+					continue;
+				}
+				if ( ! $filled( $post->post_title ) ) {
+					$post->post_title = $page->post_title;
+				}
+				if ( ! $filled( $post->post_excerpt ) && ! $filled( $post->post_content ) ) {
+					$post->post_excerpt = $page->post_excerpt;
+					$post->post_content = $page->post_content;
+				}
+			}
+
+			if ( $filled( $post->post_title ) && ( $filled( $post->post_content ) || $filled( $post->post_excerpt ) ) ) {
+				$results[] = $post;
+			}
+		}
+
+		return $results;
 	}
 
 	public function missing_foogallery_notice() {
