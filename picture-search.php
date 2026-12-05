@@ -30,14 +30,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GALLERY_SEARCH_VERSION', '2.0.4' );
-define( 'GALLERY_SEARCH_PATH', plugin_dir_path( __FILE__ ) );
-define( 'GALLERY_SEARCH_URL', plugin_dir_url( __FILE__ ) );
-define( 'FOOGALLERY_SEARCH_VERSION', GALLERY_SEARCH_VERSION );
-define( 'FOOGALLERY_SEARCH_PATH', GALLERY_SEARCH_PATH );
-define( 'FOOGALLERY_SEARCH_URL', GALLERY_SEARCH_URL );
+define( 'Picture_Search_VERSION', '2.0.4' );
+define( 'Picture_Search_PATH', plugin_dir_path( __FILE__ ) );
+define( 'Picture_Search_URL', plugin_dir_url( __FILE__ ) );
+define( 'FOOPicture_Search_VERSION', Picture_Search_VERSION );
+define( 'FOOPicture_Search_PATH', Picture_Search_PATH );
+define( 'FOOPicture_Search_URL', Picture_Search_URL );
 
-class Gallery_Search_Plugin {
+class Picture_Search_Plugin {
 	private static $instance = null;
 
 	public static function get_instance() {
@@ -80,7 +80,7 @@ class Gallery_Search_Plugin {
 	}
 
 	private function includes() {
-		require_once GALLERY_SEARCH_PATH . 'includes/class-gallery-search.php';
+		require_once Picture_Search_PATH . 'includes/class-picture-search.php';
 	}
 
 	private function hooks() {
@@ -90,14 +90,14 @@ class Gallery_Search_Plugin {
 		add_filter( 'pre_get_posts', array( $this, 'search_foogallery_galleries' ) );
 		add_filter( 'posts_where', array( $this, 'search_foogallery_content' ), 10, 2 );
 		add_filter( 'the_posts', array( $this, 'filter_empty_search_results' ), 10, 2 );
-		add_filter( 'post_class', array( $this, 'remove_gallery_search_classes' ) );
-		add_filter( 'post_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
-		add_filter( 'post_type_link', array( $this, 'modify_gallery_search_link' ), 10, 2 );
+		add_filter( 'post_class', array( $this, 'remove_Picture_Search_classes' ) );
+		add_filter( 'post_link', array( $this, 'modify_Picture_Search_link' ), 10, 2 );
+		add_filter( 'post_type_link', array( $this, 'modify_Picture_Search_link' ), 10, 2 );
 	}
 
 	public function register_search_shortcode() {
-		add_shortcode( 'gallery_search', array( Gallery_Search::get_instance(), 'render_search_form' ) );
-		add_shortcode( 'foogallery_search', array( Gallery_Search::get_instance(), 'render_search_form' ) );
+		add_shortcode( 'Picture_Search', array( Picture_Search::get_instance(), 'render_search_form' ) );
+		add_shortcode( 'fooPicture_Search', array( Picture_Search::get_instance(), 'render_search_form' ) );
 	}
 
 	public function handle_gallery_redirect() {
@@ -247,7 +247,7 @@ class Gallery_Search_Plugin {
 	}
 
 	public function enqueue_scripts() {
-		wp_enqueue_script( 'foogallery-search', GALLERY_SEARCH_URL . 'assets/js/gallery-search.js', array( 'jquery' ), GALLERY_SEARCH_VERSION, true );
+		wp_enqueue_script( 'foogallery-search', Picture_Search_URL . 'assets/js/picture-search.js', array( 'jquery' ), Picture_Search_VERSION, true );
 		$strings = array(
 			/* translators: %s: gallery ID. */
 			'galleryNotInitialized' => __( 'FooGallery did not initialize for gallery: %s', 'gallery-search' ),
@@ -259,10 +259,10 @@ class Gallery_Search_Plugin {
 		);
 		wp_localize_script( 'foogallery-search', 'GallerySearchL10n', $strings );
 		wp_localize_script( 'foogallery-search', 'FooGallerySearchL10n', $strings );
-		wp_enqueue_style( 'foogallery-search', GALLERY_SEARCH_URL . 'assets/css/gallery-search.css', array(), GALLERY_SEARCH_VERSION );
+		wp_enqueue_style( 'foogallery-search', Picture_Search_URL . 'assets/css/picture-search.css', array(), Picture_Search_VERSION );
 	}
 
-	public function modify_gallery_search_link( $permalink, $post ) {
+	public function modify_Picture_Search_link( $permalink, $post ) {
 		if ( is_search() && $post->post_type === 'foogallery' ) {
 			$search_query = get_search_query();
 			if ( ! empty( $search_query ) ) {
@@ -417,16 +417,16 @@ class Gallery_Search_Plugin {
 					)";
 				}
 				
-				$gallery_search = " OR (
+				$Picture_Search = " OR (
 					{$wpdb->posts}.post_type IN ( 'foogallery', 'foogallery_album' )
 					AND {$wpdb->posts}.post_status = 'publish'
 					AND (" . $gallery_conditions . ")
 				)";
 
-				$where .= $gallery_search;
+				$where .= $Picture_Search;
 
 				// Store matching galleries and attachments in transient for later retrieval
-				$search_cache_key = 'foogallery_search_' . md5( $search_query );
+				$search_cache_key = 'fooPicture_Search_' . md5( $search_query );
 				set_transient( $search_cache_key, $matching_attachments, 10 );
 			}
 		}
@@ -511,7 +511,7 @@ class Gallery_Search_Plugin {
 	/**
 	 * Drop the gallery post type classes from search result entries.
 	 */
-	public function remove_gallery_search_classes( $classes ) {
+	public function remove_Picture_Search_classes( $classes ) {
 		if ( is_search() && ! is_admin() ) {
 			$classes = array_values( array_diff( $classes, array( 'foogallery', 'type-foogallery' ) ) );
 		}
@@ -527,5 +527,5 @@ class Gallery_Search_Plugin {
 	}
 }
 
-class_alias( 'Gallery_Search_Plugin', 'FooGallery_Search_Plugin' );
-Gallery_Search_Plugin::get_instance();
+class_alias( 'Picture_Search_Plugin', 'FooPicture_Search_Plugin' );
+Picture_Search_Plugin::get_instance();

@@ -2,14 +2,14 @@
 /**
  * PictureSearch for FooGallery Class
  *
- * @package Gallery_Search
+ * @package Picture_Search
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class Gallery_Search {
+class Picture_Search {
 	private static $instance = null;
 
 	public static function get_instance() {
@@ -74,7 +74,7 @@ class Gallery_Search {
 	 * @param string $search_term The search term.
 	 * @return array Array of gallery IDs with matching images.
 	 */
-	public function get_gallery_search_results( $search_term ) {
+	public function get_Picture_Search_results( $search_term ) {
 		global $wpdb;
 
 		if ( empty( $search_term ) ) {
@@ -117,8 +117,8 @@ class Gallery_Search {
 		return is_array( $results ) ? $results : array();
 	}
 
-	public function get_foogallery_search_results( $search_term ) {
-		return $this->get_gallery_search_results( $search_term );
+	public function get_fooPicture_Search_results( $search_term ) {
+		return $this->get_Picture_Search_results( $search_term );
 	}
 
 	/**
@@ -199,5 +199,5 @@ class Gallery_Search {
 	}
 }
 
-class_alias( 'Gallery_Search', 'FooGallery_Search' );
+class_alias( 'Picture_Search', 'FooPicture_Search' );
 

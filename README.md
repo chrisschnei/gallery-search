@@ -117,11 +117,11 @@ The following searches will return results from FooGallery:
 Include the search form shortcode in your templates or pages:
 
 ```
-[gallery_search]
+[Picture_Search]
 ```
 
 This displays a dedicated search form for galleries. The legacy
-`[foogallery_search]` shortcode remains supported.
+`[fooPicture_Search]` shortcode remains supported.
 
 ### Languages
 
@@ -197,20 +197,20 @@ Developers can extend the plugin using these hooks:
 
 ```php
 // Modify search post types
-apply_filters( 'foogallery_search_post_types', $post_types );
+apply_filters( 'fooPicture_Search_post_types', $post_types );
 
 // Modify search term before query
-apply_filters( 'foogallery_search_term', $search_term );
+apply_filters( 'fooPicture_Search_term', $search_term );
 ```
 
 ### Actions
 
 ```php
 // Before FooPictureSearch for FooGallery is performed
-do_action( 'foogallery_search_before_query', $search_term );
+do_action( 'fooPicture_Search_before_query', $search_term );
 
 // After FooGallery results are retrieved
-do_action( 'foogallery_search_after_query', $results );
+do_action( 'fooPicture_Search_after_query', $results );
 ```
 
 ## Code Examples
@@ -218,12 +218,12 @@ do_action( 'foogallery_search_after_query', $results );
 ### Get PictureSearch for FooGallery Results Programmatically
 
 ```php
-$gallery_search = Gallery_Search::get_instance();
-$results = $gallery_search->get_gallery_search_results( 'search term' );
+$Picture_Search = Picture_Search::get_instance();
+$results = $Picture_Search->get_Picture_Search_results( 'search term' );
 
 foreach ( $results as $gallery ) {
     echo 'Gallery: ' . $gallery->post_title;
-    $matching_images = $gallery_search->get_matching_images(
+    $matching_images = $Picture_Search->get_matching_images(
         $gallery->ID, 
         'search term' 
     );
@@ -246,12 +246,12 @@ This plugin follows:
 
 ```
 gallery-search/
-├── gallery-search.php             # Main plugin file
+├── picture-search.php             # Main plugin file
 ├── includes/
-│   └── class-gallery-search.php   # Main search class
+│   └── class-picture-search.php   # Main search class
 ├── assets/
 │   └── js/
-│       └── gallery-search.js      # JavaScript
+│       └── picture-search.js      # JavaScript
 ├── LICENSE                         # GPL v2 License
 ├── README.md                       # This file
 └── languages/                      # Translation files

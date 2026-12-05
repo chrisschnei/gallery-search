@@ -1,7 +1,7 @@
 /**
  * PictureSearch for FooGallery JavaScript
  *
- * @package Gallery_Search
+ * @package Picture_Search
  */
 
 ( function() {

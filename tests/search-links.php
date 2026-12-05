@@ -98,9 +98,9 @@ function fail_test( $message ) {
 	exit( 1 );
 }
 $GLOBALS['cache_version'] = 0;
-require dirname( __DIR__ ) . '/gallery-search.php';
+require dirname( __DIR__ ) . '/picture-search.php';
 $wpdb = new TestDB();
-$plugin = Gallery_Search_Plugin::get_instance();
+$plugin = Picture_Search_Plugin::get_instance();
 $plugin->init();
 if ( ! isset( $GLOBALS['filters']['post_type_link'] ) ) {
 	fail_test( 'Missing custom post type permalink filter' );
@@ -121,7 +121,7 @@ $wpdb->pages = array(
 	(object) array( 'ID' => 117, 'post_content' => 'nested' ),
 );
 
-$results = Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+$results = Picture_Search::get_instance()->get_matching_images( 2025, '50%_off' );
 if ( $results !== $wpdb->pages || substr_count( $wpdb->prepared_query, 'LIKE %s' ) !== 5 || $wpdb->prepared_args !== array(
 	2025,
 	'foogallery_attachment_%_caption',
@@ -134,39 +134,39 @@ if ( $results !== $wpdb->pages || substr_count( $wpdb->prepared_query, 'LIKE %s'
 }
 
 if ( $GLOBALS['non_persistent_groups'] !== array( 'gallery-search-query' )
-	|| Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' ) !== $results
+	|| Picture_Search::get_instance()->get_matching_images( 2025, '50%_off' ) !== $results
 	|| $wpdb->result_calls !== 1 ) {
 	fail_test( 'Image search did not use the request cache' );
 }
 
 $wpdb->pages = array();
-if ( Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
-	|| Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
+if ( Picture_Search::get_instance()->get_Picture_Search_results( 'nothing' ) !== array()
+	|| Picture_Search::get_instance()->get_Picture_Search_results( 'nothing' ) !== array()
 	|| $wpdb->result_calls !== 2 ) {
 	fail_test( 'Empty PictureSearch for FooGallery results were not cached' );
 }
 do_action( 'updated_post_meta' );
-Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' );
+Picture_Search::get_instance()->get_Picture_Search_results( 'nothing' );
 do_action( 'added_post_meta' );
-Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+Picture_Search::get_instance()->get_matching_images( 2025, '50%_off' );
 do_action( 'deleted_post_meta' );
-Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+Picture_Search::get_instance()->get_matching_images( 2025, '50%_off' );
 wp_cache_set( 'last_changed', wp_generate_uuid4(), 'posts' );
-Gallery_Search::get_instance()->get_matching_images( 2025, '50%_off' );
+Picture_Search::get_instance()->get_matching_images( 2025, '50%_off' );
 if ( $wpdb->result_calls !== 6 ) {
 	fail_test( 'Search cache was not invalidated after post or metadata changes' );
 }
 
 $wpdb->pages = null;
-Gallery_Search::get_instance()->get_matching_images( 2026, '50%_off' );
-Gallery_Search::get_instance()->get_matching_images( 2026, '50%_off' );
+Picture_Search::get_instance()->get_matching_images( 2026, '50%_off' );
+Picture_Search::get_instance()->get_matching_images( 2026, '50%_off' );
 if ( $wpdb->result_calls !== 8 ) {
 	fail_test( 'Different galleries or failed queries were cached incorrectly' );
 }
 
 $GLOBALS['post_meta'][2025]['_foogallery_attachments'] = array( 9 => 'first', 10 => 'second' );
-if ( Gallery_Search::get_instance()->get_gallery_attachments( 2025 ) !== array( 9, 10 )
-	|| Gallery_Search::get_instance()->get_gallery_attachments( 999 ) !== array() ) {
+if ( Picture_Search::get_instance()->get_gallery_attachments( 2025 ) !== array( 9, 10 )
+	|| Picture_Search::get_instance()->get_gallery_attachments( 999 ) !== array() ) {
 	fail_test( 'Gallery attachment metadata was not read correctly' );
 }
 
@@ -183,21 +183,21 @@ function check_link( $expected, $actual ) {
 
 $GLOBALS['post_meta'][2025]['foogallery_attachments'] = array( '1991', '1992' );
 $GLOBALS['search'] = 'ak_750nL.jpg';
-check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=0', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=0', $plugin->modify_Picture_Search_link( 'original', $gallery ) );
 $GLOBALS['search'] = 'Second';
-check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=1', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+check_link( 'https://example.test/page-117/?foogallery-id=2025&foogallery-image=1', $plugin->modify_Picture_Search_link( 'original', $gallery ) );
 $GLOBALS['search'] = 'gallery title';
-check_link( 'https://example.test/page-117/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+check_link( 'https://example.test/page-117/', $plugin->modify_Picture_Search_link( 'original', $gallery ) );
 do_action( 'updated_post_meta' );
 $wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[foogallery id="2025"]' ) );
-check_link( 'https://example.test/page-42/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+check_link( 'https://example.test/page-42/', $plugin->modify_Picture_Search_link( 'original', $gallery ) );
 do_action( 'updated_post_meta' );
 $wpdb->pages = array( (object) array( 'ID' => 42, 'post_content' => '[[foogallery id="2025"]]' ) );
-check_link( 'original', $plugin->modify_gallery_search_link( 'original', $gallery ) );
+check_link( 'original', $plugin->modify_Picture_Search_link( 'original', $gallery ) );
 do_action( 'updated_post_meta' );
 $wpdb->fallback = (object) array( 'ID' => 8 );
-check_link( 'https://example.test/page-8/', $plugin->modify_gallery_search_link( 'original', $gallery ) );
-check_link( 'original', $plugin->modify_gallery_search_link( 'original', (object) array( 'post_type' => 'post' ) ) );
+check_link( 'https://example.test/page-8/', $plugin->modify_Picture_Search_link( 'original', $gallery ) );
+check_link( 'original', $plugin->modify_Picture_Search_link( 'original', (object) array( 'post_type' => 'post' ) ) );
 
 do_action( 'updated_post_meta' );
 $GLOBALS['post_meta'][2025]['foogallery_attachments'] = array( '1991' );
