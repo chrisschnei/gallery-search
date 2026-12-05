@@ -143,7 +143,7 @@ $wpdb->pages = array();
 if ( Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
 	|| Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' ) !== array()
 	|| $wpdb->result_calls !== 2 ) {
-	fail_test( 'Empty gallery search results were not cached' );
+	fail_test( 'Empty PictureSearch for FooGallery results were not cached' );
 }
 do_action( 'updated_post_meta' );
 Gallery_Search::get_instance()->get_gallery_search_results( 'nothing' );

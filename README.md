@@ -1,4 +1,4 @@
-# Gallery Search Plugin
+# PictureSearch for FooGallery Plugin
 
 **Version:** 2.0.4
 **Tested up to:** WordPress 7.1
@@ -7,13 +7,13 @@
 
 ## Description
 
-Gallery Search is a WordPress plugin that integrates FooGallery galleries into the WordPress default search mechanism. When users search your site using the standard WordPress search, results will now include FooGallery galleries and images matching the search term.
+PictureSearch for FooGallery is a WordPress plugin that integrates FooGallery galleries into the WordPress default search mechanism. When users search your site using the standard WordPress search, results will now include FooGallery galleries and images matching the search term.
 
 ### Features
 
 - **Seamless WordPress Integration**: Extends the native WordPress search to include FooGallery galleries
 - **Comprehensive Image Search**: Search for images by their titles, descriptions, filenames, and URL paths
-- **Gallery Search**: Search for galleries by name and description
+- **PictureSearch for FooGallery**: Search for galleries by name and description
 - **Smart Matching**: Finds both galleries by their own metadata and by their contained images
 - **Performance Optimized**: Uses efficient database queries to minimize performance impact
 - **GPL v2 Compliant**: Fully compatible with WordPress standards and open-source principles
@@ -44,7 +44,7 @@ The plugin extends WordPress search to find:
 - FooGallery plugin (version 1.5 or higher recommended)
 - PHP 7.2 or higher
 
-FooGallery must be installed before Gallery Search can be activated. If it is
+FooGallery must be installed before PictureSearch for FooGallery can be activated. If it is
 missing, WordPress will show an activation error.
 
 ## Installation
@@ -64,7 +64,7 @@ missing, WordPress will show an activation error.
 2. Upload the `gallery-search` directory to `/wp-content/plugins/` via FTP
 3. Log in to your WordPress admin panel
 4. Navigate to **Plugins**
-5. Find "Gallery Search" and click **Activate**
+5. Find "PictureSearch for FooGallery" and click **Activate**
 
 ### Method 3: Command Line (WP-CLI)
 
@@ -77,7 +77,7 @@ wp plugin activate gallery-search
 
 The main plugin file has been renamed. WordPress identifies active plugins by
 their file path, so deactivate the previous version, replace it with this
-version, and activate Gallery Search again. Remove the old plugin files rather
+version, and activate PictureSearch for FooGallery again. Remove the old plugin files rather
 than leaving both versions installed. Existing search shortcodes, gallery
 links, CSS classes, script handles, and PHP class names remain supported.
 The translation text domain is now `gallery-search`; update any custom
@@ -206,7 +206,7 @@ apply_filters( 'foogallery_search_term', $search_term );
 ### Actions
 
 ```php
-// Before FooGallery search is performed
+// Before FooPictureSearch for FooGallery is performed
 do_action( 'foogallery_search_before_query', $search_term );
 
 // After FooGallery results are retrieved
@@ -215,7 +215,7 @@ do_action( 'foogallery_search_after_query', $results );
 
 ## Code Examples
 
-### Get Gallery Search Results Programmatically
+### Get PictureSearch for FooGallery Results Programmatically
 
 ```php
 $gallery_search = Gallery_Search::get_instance();

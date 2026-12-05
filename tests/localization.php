@@ -65,8 +65,8 @@ $GLOBALS['translations'] = array(
 	'Search galleries...' => 'Galerien durchsuchen...',
 	'Search' => 'Suchen',
 	'Image not found at index: %s' => 'Bild mit diesem Index nicht gefunden: %s',
-	'Gallery Search requires the FooGallery plugin to be installed and activated.' => 'FooGallery wird benötigt.',
-	'Gallery Search requires FooGallery to be installed before it can be activated.' => 'Das FooGallery-Plugin muss installiert sein, bevor Gallery Search aktiviert werden kann.',
+	'PictureSearch for FooGallery requires the FooGallery plugin to be installed and activated.' => 'FooGallery wird benötigt.',
+	'PictureSearch for FooGallery requires FooGallery to be installed before it can be activated.' => 'Das FooGallery-Plugin muss installiert sein, bevor PictureSearch for FooGallery aktiviert werden kann.',
 );
 $form = Gallery_Search::get_instance()->render_search_form( array() );
 expect( strpos( $form, 'Galerien durchsuchen...' ) !== false && preg_match( '/<button\b[^>]*>\s*Suchen\s*<\/button>/', $form ), 'German form strings missing.' );

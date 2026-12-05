@@ -1,4 +1,4 @@
-=== Gallery Search ===
+=== PictureSearch for FooGallery ===
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.2
@@ -10,5 +10,5 @@ Include FooGallery galleries and images in WordPress search results.
 
 == Description ==
 
-Gallery Search integrates FooGallery galleries and images into the default
+PictureSearch for FooGallery integrates FooGallery galleries and images into the default
 WordPress search.

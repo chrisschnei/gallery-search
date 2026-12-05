@@ -1,5 +1,5 @@
 /**
- * Gallery Search JavaScript
+ * PictureSearch for FooGallery JavaScript
  *
  * @package Gallery_Search
  */
@@ -15,7 +15,7 @@
 	}
 
 	/**
-	 * Initialize FooGallery search functionality
+	 * Initialize FooPictureSearch for FooGallery functionality
 	 */
 	function initGallerySearch() {
 		const searchForms = document.querySelectorAll( '.gallery-search-form, .foogallery-search-form' );
