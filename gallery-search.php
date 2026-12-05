@@ -427,7 +427,7 @@ class Gallery_Search_Plugin {
 
 				// Store matching galleries and attachments in transient for later retrieval
 				$search_cache_key = 'foogallery_search_' . md5( $search_query );
-				set_transient( $search_cache_key, $matching_attachments, HOUR_IN_SECONDS );
+				set_transient( $search_cache_key, $matching_attachments, 10 );
 			}
 		}
 
