@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function plugin_dir_url( $file ) { return 'https://example.test/plugin/'; }
+function register_activation_hook( $file, $callback ) {}
 function add_action( $hook, $callback ) { $GLOBALS['actions'][ $hook ][] = $callback; }
 function add_filter( $hook, $callback, ...$args ) { $GLOBALS['filters'][ $hook ] = $callback; }
 function do_action( $hook ) {

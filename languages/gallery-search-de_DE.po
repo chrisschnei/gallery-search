@@ -27,6 +27,10 @@ msgid "Gallery Search requires the FooGallery plugin to be installed and activat
 msgstr "Gallery Search benötigt das installierte und aktivierte Plugin FooGallery."
 
 #: gallery-search.php
+msgid "Gallery Search requires FooGallery to be installed before it can be activated."
+msgstr "Das FooGallery-Plugin muss installiert sein, bevor Gallery Search aktiviert werden kann."
+
+#: gallery-search.php
 #. translators: %s: gallery ID.
 #, php-format
 msgid "FooGallery did not initialize for gallery: %s"

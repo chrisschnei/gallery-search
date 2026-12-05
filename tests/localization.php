@@ -9,6 +9,9 @@ function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function plugin_dir_url( $file ) { return 'https://example.test/plugin/'; }
 function plugin_basename( $file ) { return 'foogallery-search/' . basename( $file ); }
 function add_action( $hook, $callback, $priority = 10 ) { $GLOBALS['actions'][ $hook ][ $priority ] = $callback; }
+function register_activation_hook( $file, $callback ) { $GLOBALS['activation_hook'] = $callback; }
+function get_plugins() { return $GLOBALS['installed_plugins'] ?? array(); }
+function wp_die( $message, $title = '', $args = array() ) { throw new RuntimeException( $message ); }
 function add_filter( ...$args ) {}
 function add_shortcode( $name, $callback ) { $GLOBALS['shortcodes'][ $name ] = $callback; }
 function wp_cache_add_non_persistent_groups( $groups ) {}
@@ -17,6 +20,7 @@ function wp_enqueue_style( $handle, $src, ...$args ) { $GLOBALS['style'] = array
 function wp_localize_script( $handle, $name, $strings ) { $GLOBALS['script_strings'][ $name ] = array( $handle, $strings ); }
 function test_translation( $text ) { return $GLOBALS['translations'][ $text ] ?? $text; }
 function __( $text, $domain ) { return test_translation( $text ); }
+function esc_html__( $text, $domain ) { return esc_html( test_translation( $text ) ); }
 function esc_attr_e( $text, $domain ) { echo esc_attr( test_translation( $text ) ); }
 function esc_html_e( $text, $domain ) { echo esc_html( test_translation( $text ) ); }
 function esc_attr( $text ) { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
@@ -42,6 +46,16 @@ expect( Gallery_Search_Plugin::get_instance() === FooGallery_Search_Plugin::get_
 expect( GALLERY_SEARCH_URL === FOOGALLERY_SEARCH_URL, 'Legacy URL constant must remain available.' );
 expect( Gallery_Search::get_instance()->get_foogallery_search_results( '' ) === Gallery_Search::get_instance()->get_gallery_search_results( '' ), 'Legacy search method must remain available.' );
 
+$activation_hook = $GLOBALS['activation_hook'];
+try {
+	call_user_func( $activation_hook );
+	expect( false, 'Activation must fail when FooGallery is not installed.' );
+} catch ( RuntimeException $exception ) {
+	expect( strpos( $exception->getMessage(), 'FooGallery to be installed before it can be activated' ) !== false, 'Missing dependency error must be shown.' );
+}
+$GLOBALS['installed_plugins'] = array( 'foogallery/foogallery.php' => array() );
+call_user_func( $activation_hook );
+
 $GLOBALS['translations'] = array();
 $form = Gallery_Search::get_instance()->render_search_form( array() );
 expect( strpos( $form, 'Search galleries...' ) !== false && preg_match( '/<button\b[^>]*>\s*Search\s*<\/button>/', $form ), 'English form strings missing.' );
@@ -52,6 +66,7 @@ $GLOBALS['translations'] = array(
 	'Search' => 'Suchen',
 	'Image not found at index: %s' => 'Bild mit diesem Index nicht gefunden: %s',
 	'Gallery Search requires the FooGallery plugin to be installed and activated.' => 'FooGallery wird benötigt.',
+	'Gallery Search requires FooGallery to be installed before it can be activated.' => 'Das FooGallery-Plugin muss installiert sein, bevor Gallery Search aktiviert werden kann.',
 );
 $form = Gallery_Search::get_instance()->render_search_form( array() );
 expect( strpos( $form, 'Galerien durchsuchen...' ) !== false && preg_match( '/<button\b[^>]*>\s*Suchen\s*<\/button>/', $form ), 'German form strings missing.' );

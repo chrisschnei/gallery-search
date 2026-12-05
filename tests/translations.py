@@ -7,6 +7,8 @@ expected = {
     "Search galleries...": "Galerien durchsuchen...",
     "Gallery Search requires the FooGallery plugin to be installed and activated.":
         "Gallery Search benötigt das installierte und aktivierte Plugin FooGallery.",
+    "Gallery Search requires FooGallery to be installed before it can be activated.":
+        "Das FooGallery-Plugin muss installiert sein, bevor Gallery Search aktiviert werden kann.",
     "FooGallery did not initialize for gallery: %s":
         "FooGallery wurde für die Galerie nicht initialisiert: %s",
     "Gallery not found with ID: %s": "Galerie mit dieser ID nicht gefunden: %s",

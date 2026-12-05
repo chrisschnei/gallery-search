@@ -44,6 +44,9 @@ The plugin extends WordPress search to find:
 - FooGallery plugin (version 1.5 or higher recommended)
 - PHP 7.2 or higher
 
+FooGallery must be installed before Gallery Search can be activated. If it is
+missing, WordPress will show an activation error.
+
 ## Installation
 
 ### Method 1: Upload via WordPress Admin

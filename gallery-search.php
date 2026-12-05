@@ -49,6 +49,25 @@ class Gallery_Search_Plugin {
 
 	private function __construct() {
 		add_action( 'plugins_loaded', array( $this, 'init' ) );
+		register_activation_hook( __FILE__, array( $this, 'check_foogallery_dependency' ) );
+	}
+
+	public function check_foogallery_dependency() {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		foreach ( array_keys( get_plugins() ) as $plugin_file ) {
+			if ( strpos( $plugin_file, 'foogallery/' ) === 0 ) {
+				return;
+			}
+		}
+
+		wp_die(
+			esc_html__( 'Gallery Search requires FooGallery to be installed before it can be activated.', 'gallery-search' ),
+			'',
+			array( 'back_link' => true )
+		);
 	}
 
 	public function init() {
